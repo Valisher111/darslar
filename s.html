@@ -25,6 +25,18 @@
     --good:#4ccf94; --good-soft:#173a30; --warn:#e6a940; --warn-soft:#3a2d14; --bad:#ff7b7b; --bad-soft:#3b1f1f; --ro:#1b2622; --shadow:none;
   }
 }
+/* Inside Telegram (Mini App, 01.12): follow Telegram's light/dark choice, not the phone's */
+html.tgl{
+  --bg:#f3f6f5; --panel:#fff; --ink:#14201c; --muted:#5d6d67; --line:#e2e8e5; --soft:#f7faf9;
+  --accent:#0b7a5f; --accent-2:#10a37f; --accent-ink:#fff; --accent-soft:#e3f4ee; --head:#0d2b23;
+  --good:#16865a; --good-soft:#e3f4ee; --warn:#b26a00; --warn-soft:#fff3dd; --bad:#c43a3a; --bad-soft:#fdeceb; --ro:#f1f4f3;
+  --r:16px; --tap:48px; --shadow:0 1px 2px rgba(16,40,32,.06),0 4px 14px rgba(16,40,32,.05);
+}
+html.tgd{
+    --bg:#0e1513; --panel:#151f1c; --ink:#e4efeb; --muted:#93a8a0; --line:#24332e; --soft:#1a2622;
+    --accent:#34c79c; --accent-2:#5fd8b2; --accent-ink:#06231a; --accent-soft:#173a30; --head:#0a1210;
+    --good:#4ccf94; --good-soft:#173a30; --warn:#e6a940; --warn-soft:#3a2d14; --bad:#ff7b7b; --bad-soft:#3b1f1f; --ro:#1b2622; --shadow:none;
+}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
@@ -176,10 +188,13 @@ svg text{fill:var(--muted);font-size:10px;font-family:inherit}
 <script>
 /* One site, many teachers (2.3): the student's link carries &a=<teacher's deployment id> (none = Valisher). */
 const MAIN_API = 'AKfycbzP51ZVzUqdzT-iV_Un8g82e7SvX-iSIDm2Qm1oz05AkdDPkWnNw0Yk_C9JCf6HEvqH';
+/* Telegram Mini App (01.12): the bot's web_app buttons open s.html?k=<token>[&a=…]; Telegram adds #tgWebAppData=… */
+const LOCQ = location.search.replace(/^\?/, '#') + (location.search ? location.hash.replace(/^#/, '&') : location.hash);
+const IN_TG = /tgWebApp/.test(location.hash) || !!window.TelegramWebviewProxy || /[?&]k=[a-f0-9]{40}/.test(location.search);
 const API_ID = (() => {
-  const a = /[#&]a=([A-Za-z0-9_-]{20,140})/.exec(location.hash);
+  const a = /[#&]a=([A-Za-z0-9_-]{20,140})/.exec(LOCQ);
   if (a) return a[1];
-  if (/[#&](k|play|preview)=/.test(location.hash)) return MAIN_API;     // an old link without a= is Valisher's
+  if (/[#&](k|play|preview)=/.test(LOCQ)) return MAIN_API;     // an old link without a= is Valisher's
   try { return localStorage.getItem('ds_a') || MAIN_API; } catch (e) { return MAIN_API; }
 })();
 const IS_MAIN_API = API_ID === MAIN_API;
@@ -214,7 +229,7 @@ function dayName(ddmm) { const now = new Date(); const [d, m] = ddmm.split('.').
 function dayLong(ddmm) { const now = new Date(); const [d, m] = String(ddmm).split('.').map(Number); let y = now.getFullYear(); if (now.getMonth() >= 7 && m < 8) y++; if (now.getMonth() < 7 && m >= 8) y--; const dt = new Date(y, m - 1, d); return WDL[dt.getDay()] + ', ' + d + '-' + MONL[m - 1]; }
 
 let KEY = null;
-const m = /k=([a-f0-9]{40})/.exec(location.hash);
+const m = /[#&]k=([a-f0-9]{40})/.exec(LOCQ);
 if (m) { KEY = m[1]; ls.set('ds_k', KEY); ls.set('ds_a', API_ID); } else KEY = ls.get('ds_k');
 if (!m && KEY && (ls.get('ds_a') || MAIN_API) !== API_ID) KEY = null;   // the saved link belongs to another teacher's platform
 // Teacher "Student view": s.html#preview=<quiz_id>, opened from the teacher site (uses the teacher key, writes nothing)
@@ -283,7 +298,7 @@ async function load(quiet) {
   const ck = READONLY ? 'ds_view_' + (VIEW || AS) : 'ds_home_' + String(KEY || '').slice(0, 12);
   if (!H) { try { const c = JSON.parse(ls.get(ck) || 'null'); if (c && c.name) { c.quiz = null; c.live = null; showHome(c); $('#sub').textContent += ' · yangilanmoqda…'; } } catch (e) {} }
   try {
-    const h = await api('stHome');
+    const h = await api('stHome', { via: IN_TG ? 'tg' : 'web' });
     showHome(h);
     try { ls.set(ck, JSON.stringify(h)); } catch (e) {}
     sigOpen();
@@ -663,6 +678,7 @@ function pmDraw() {
       PM.res = await api('stPracticeCheck', it.key, PM.a);
       if (PM.res.coin) toast('+' + PM.res.coin + ' 🪙 — bugungi mashq uchun!');
       if (PM.res.score >= 1) PM.right++; else PM.wrong.push(it);
+      haptic(PM.res.score >= 1 ? 'success' : 'error');
       pmDraw();
     } catch (e) { b.disabled = false; fail(e); }
   };
@@ -916,6 +932,46 @@ function backHome() { $('#quiz').classList.add('hidden'); $('#quiz').innerHTML =
 window.addEventListener('beforeunload', e => { if (Q && !submitting && !PREVIEW) { save(); e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && Q) save(); });
 
+/* ---- Telegram Mini App (01.12.2026) ----
+   Only inside Telegram the official script is loaded (the one outside script on this page; without it the page works as before):
+   theme follows Telegram, full height, a light buzz on right/wrong, a closing warning during a test,
+   and Telegram's "deactivated" (Mini App minimised) counts as leaving the test. */
+const TGW = { wa: null, cc: null };
+function haptic(kind) { try { if (TGW.wa && TGW.wa.HapticFeedback) TGW.wa.HapticFeedback.notificationOccurred(kind); } catch (e) {} }
+function tgTheme() {
+  const wa = TGW.wa; if (!wa) return;
+  const dark = wa.colorScheme === 'dark', de = document.documentElement;
+  de.classList.toggle('tgd', dark); de.classList.toggle('tgl', !dark);
+  const bg = getComputedStyle(de).getPropertyValue('--bg').trim() || (dark ? '#0e1513' : '#f3f6f5');
+  try { if (wa.isVersionAtLeast('6.1')) { wa.setHeaderColor(bg); wa.setBackgroundColor(bg); } } catch (e) {}
+  try { if (wa.isVersionAtLeast('7.10')) wa.setBottomBarColor(bg); } catch (e) {}
+}
+function tgTestMode() {   // during a test: ask before closing, no swipe-down-to-close
+  const wa = TGW.wa; if (!wa) return;
+  const want = !!(Q && !submitting && !PREVIEW);
+  if (want === TGW.cc) return; TGW.cc = want;
+  try { if (wa.isVersionAtLeast('6.2')) want ? wa.enableClosingConfirmation() : wa.disableClosingConfirmation(); } catch (e) {}
+  try { if (wa.isVersionAtLeast('7.7')) want ? wa.disableVerticalSwipes() : wa.enableVerticalSwipes(); } catch (e) {}
+}
+function tgInit() {
+  const wa = window.Telegram && window.Telegram.WebApp;
+  if (!wa || TGW.wa) return;
+  TGW.wa = wa;
+  try { wa.ready(); wa.expand(); } catch (e) {}
+  tgTheme();
+  try { wa.onEvent('themeChanged', tgTheme); } catch (e) {}
+  try {
+    wa.onEvent('deactivated', () => { if (Q && !PREVIEW) save(); guardVis(true); });
+    wa.onEvent('activated', () => guardVis(false));
+  } catch (e) {}
+  setInterval(tgTestMode, 1000);
+}
+if (IN_TG) {
+  const sc = document.createElement('script');
+  sc.src = 'https://telegram.org/js/telegram-web-app.js'; sc.async = true; sc.onload = tgInit;
+  document.head.appendChild(sc);
+}
+
 /* "Left the test" guard (15.11): another app / tab / screen off for more than 2 s.
    1st time — red warning; 2nd time — the server finishes the test and gives a yellow card. Not in Live. */
 let hideAt = 0, warnShown = 0;
@@ -924,16 +980,19 @@ const HK = 'dq_hide';
 function beacon(action, args) {
   try { const body = JSON.stringify({ action, key: KEY, args }); navigator.sendBeacon(viaCF ? API_CF : API, new Blob([body], { type: 'text/plain' })); } catch (e) {}
 }
-document.addEventListener('visibilitychange', () => {
+document.addEventListener('visibilitychange', () => guardVis(document.hidden));
+/* hidden = the page went away (browser tab, app switch, Telegram Mini App minimised → "deactivated") */
+function guardVis(hidden) {
   if (!guardOn()) return;
-  if (document.hidden) {
+  if (hidden) {
+    if (hideAt) return;   // already counting (visibilitychange and Telegram's "deactivated" can both fire)
     hideAt = Date.now(); ls.set(HK, JSON.stringify({ id: Q.quiz_id, t: hideAt }));
     beacon('stQuizHide', [Q.quiz_id, hideAt]);
   } else if (hideAt) {
     const t = hideAt, dur = Date.now() - t; hideAt = 0; ls.set(HK, '');
     if (dur > 2000) reportLeave(t, dur);
   }
-});
+}
 async function reportLeave(t, dur) {
   if (!Q) return; const id = Q.quiz_id;
   let g = null;
@@ -1243,6 +1302,7 @@ async function slRender() {
     const ok = !!(SL.my && SL.my.lastOk);
     const right = q ? `${LSH[rv.correct]} ${esc(q.options[rv.correct])}` : '';
     const last = (SL.my && SL.my.last) || 0, coop = slCoop();
+    if (mine && SL.hq !== st.q) { SL.hq = st.q; haptic(ok ? 'success' : 'error'); }
     el.innerHTML = slBox(`<div class="lvs-top"><span class="lvs-dim">Savol ${st.q + 1}${q ? ' / ' + q.total : ''}</span><span id="slteam">${slTeam()}</span></div>
       ${!mine ? `<div class="lvs-res na">Javob yo'q<small>To'g'ri javob: ${right}</small></div>` : ok ? `<div class="lvs-res ok">✓ To'g'ri<small>${coop ? '+1 yoqilg\'i — sinf raketasiga 🚀' : '+' + last.toLocaleString('en-US') + ' ball'}</small></div>` : `<div class="lvs-res no">✗ Xato<small>${last < 0 ? last.toLocaleString('en-US') + ' ball · ' : ''}To'g'ri javob: ${right}</small></div>`}
       ${slRank()}${st.phase === 'board' ? `<p class="lvs-dim" style="text-align:center">${coop ? 'Ekranga qarang: raketamiz qayergacha yetdi?' : SL.meta && SL.meta.teams ? 'Jamoalar natijasi ekranda.' : 'Top-5 ekranda.'}</p>` : ''}${slReact()}`);
