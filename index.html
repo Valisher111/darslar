@@ -134,6 +134,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 .gcard .big{font-size:30px;font-weight:700;line-height:1.1}
 .stat{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft)}
 .stat b{display:block;font-size:22px}
+.num{font-variant-numeric:tabular-nums}
 .stat span{font-size:12px;color:var(--muted)}
 
 /* grades */
@@ -794,7 +795,11 @@ async function pageToday() {
       const p = x.days < 0 ? `<span class="pill gray">${-x.days} kun oldin</span>` : x.days === 0 ? '<span class="pill bad">bugun</span>' : x.days <= 3 ? `<span class="pill warn">${x.days} kundan keyin</span>` : `<span class="pill">${x.days} kundan keyin</span>`;
       return `<div class="up"><span class="gbadge">${esc(x.group)}</span><div style="flex:1;min-width:0"><div>${esc(x.title)}</div><div class="small muted">${esc(md(x.due_date))} · ${esc(x.type)}</div></div>${p}</div>`;
     }).join('') : '<div class="empty">Keyingi 30 kunda muddat yo\'q.</div>';
+    /* 01.12 (jalb-qilish 1-bosqich): students who opened their page — today / this week (from Monday) of linked */
+    const ac = h.activity, acG = g => ac && (ac.byGroup || []).find(x => x.group === g);
+    const acHtml = ac ? `<div class="card row" style="margin-bottom:14px;gap:12px;flex-wrap:wrap"><b style="flex:1;min-width:200px">📱 Faol talabalar: bugun <span class="num">${ac.today}</span> · shu hafta <span class="num">${ac.week}</span> / ${ac.linked}</b><span class="small muted">bugun Telegram ichida: ${ac.tgToday}</span></div>` : '';
     const gHtml = h.groups.map(g => {
+      const a = acG(g.group);
       const pct = g.lessonsTotal ? Math.round(g.lessonsDone / g.lessonsTotal * 100) : 0;
       return `<div class="card gcard" data-g="${esc(g.group)}">
         <div class="row"><span class="gbadge">${esc(g.group)}</span><span class="small muted" style="flex:1">${esc(g.subject)}</span></div>
@@ -802,7 +807,8 @@ async function pageToday() {
           <div><b style="font-size:18px">${g.students}</b><div class="small muted">talaba</div></div>
           <div><b style="font-size:18px;color:${g.nb ? 'var(--bad)' : 'inherit'}">${g.nb}</b><div class="small muted">qoldirilgan</div></div></div>
         <div class="row small muted" style="margin-bottom:6px"><span>Dars rejasi ${g.lessonsDone}/${g.lessonsTotal}</span><span class="spacer"></span><span>oxirgi ${esc(md(g.lastLesson) || '—')}</span></div>
-        <div class="progress"><i style="width:${pct}%"></i></div></div>`;
+        <div class="progress"><i style="width:${pct}%"></i></div>
+        ${a ? `<div class="small muted" style="margin-top:8px">Faol: bugun ${a.today} · hafta ${a.week}/${a.linked}</div>` : ''}</div>`;
     }).join('');
     view().innerHTML = `
       <div class="hero"><div style="flex:1"><div class="muted small">Salom${S.teacher ? ', ' + esc(firstName(S.teacher)) : ''}</div><div class="date">${esc(longDate(h.today))}</div></div><button class="btn sm" id="tstu">🧪 Test talaba</button></div>
@@ -815,6 +821,7 @@ async function pageToday() {
         <div class="card"><h2>Muddatlar</h2>${dlHtml}</div>
       </div>
       <div class="section-title"><h2>Guruhlaringiz</h2></div>
+      ${acHtml}
       <div class="grid g3">${gHtml}</div>`;
     $$('[data-mark]').forEach(b => b.onclick = () => { const [g, c] = b.dataset.mark.split('|'); S.day[g] = +c; S.view = 'day'; go('grades', g); });
     $$('[data-lesson]').forEach(b => b.onclick = () => { const [g, d] = b.dataset.lesson.split('|'); S.group = g; openLessonByDate(g, d); });
