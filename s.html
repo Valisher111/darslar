@@ -231,6 +231,8 @@ function dayLong(ddmm) { const now = new Date(); const [d, m] = String(ddmm).spl
 let KEY = null;
 const m = /[#&]k=([a-f0-9]{40})/.exec(LOCQ);
 if (m) { KEY = m[1]; ls.set('ds_k', KEY); ls.set('ds_a', API_ID); } else KEY = ls.get('ds_k');
+// the Mini App link has the token in ?k=: keep it out of the page history once read
+if (m && location.search) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} }
 if (!m && KEY && (ls.get('ds_a') || MAIN_API) !== API_ID) KEY = null;   // the saved link belongs to another teacher's platform
 // Teacher "Student view": s.html#preview=<quiz_id>, opened from the teacher site (uses the teacher key, writes nothing)
 const PLm = /play=([a-f0-9]{16,64})/.exec(location.hash);
