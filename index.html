@@ -2748,7 +2748,7 @@ async function pageCoins(c) {
         ${s.red ? '<span class="pill bad">qizil karta</span>' : [1, 2, 3].map(n => `<button class="btn sm coinbtn" data-give="${n}" data-n="${esc(s.name)}" ${n > left ? 'disabled' : ''}>+${n}</button>`).join('')}
         <button class="btn sm" data-card="${esc(s.name)}" title="Sariq karta">🟨</button></div>`;
     }).join('');
-    const boardHtml = c.board.map(s => `<tr><td>${s.rank}</td><td>${esc(s.name)} ${'🟨'.repeat(Math.min(2, s.yellow))}</td><td style="text-align:right"><b>${s.balance}</b></td>
+    const boardHtml = c.board.map(s => `<tr><td>${s.rank}</td><td>${esc(s.name)} ${'🟨'.repeat(Math.min(2, s.yellow))}${s.level ? `<div class="small muted">${s.level}-daraja · ${esc(s.levelName || '')}</div>` : ''}</td><td style="text-align:right"><b>${s.xp != null ? s.xp : ''}</b></td><td style="text-align:right">${s.balance}</td>
         <td style="text-align:right" class="muted">${s.earned}</td><td style="text-align:right" class="muted">${s.spent}</td></tr>`).join('');
     const cardsHtml = c.cards.length ? c.cards.map(x => `<div class="up"><div style="flex:1;min-width:0"><b>${esc(x.name)}</b> 🟨<div class="small muted">${esc(x.reason)} · ${esc(x.at)}${x.by === 'auto' ? ' · avtomatik' : ''}</div></div>
         ${/^[qpb]:/.test(x.ref || '') && x.by === 'auto' ? `<button class="btn sm" data-reopen="${esc(x.ref)}|${esc(x.name)}">Testni qayta ochish</button>` : ''}<button class="btn sm" data-cardrm="${esc(x.id)}">Olib tashlash</button></div>`).join('') : '<div class="empty">Kartalar yo\'q.</div>';
@@ -2763,7 +2763,7 @@ async function pageCoins(c) {
         <div class="card"><div class="row"><h2 style="flex:1">Darsda · ${esc(md(today))}</h2><span class="small muted">max ${max} bir darsda</span></div>${classHtml}</div>
         <div>
           <div class="card"><div class="row"><h2 style="flex:1">Reyting</h2><button class="btn sm" id="t5">🏆 Haftalik Top-5</button></div>
-            <table class="tbl" style="width:100%"><thead><tr><th>#</th><th>Talaba</th><th style="text-align:right">Tangalar</th><th style="text-align:right">topdi</th><th style="text-align:right">sarfladi</th></tr></thead><tbody>${boardHtml}</tbody></table></div>
+            <table class="tbl" style="width:100%"><thead><tr><th>#</th><th>Talaba</th><th style="text-align:right">XP</th><th style="text-align:right">Tangalar</th><th style="text-align:right">topdi</th><th style="text-align:right">sarfladi</th></tr></thead><tbody>${boardHtml}</tbody></table></div>
           <div class="card"><h2>Kartalar</h2>${cardsHtml}<div class="small muted" style="margin-top:6px">Sariq karta bonus do'konini yopadi. Ikki sariq karta = qizil: tangalar muzlatiladi. Talaba testdan o'tib kartani olib tashlashi mumkin.</div></div>
           ${!req.length ? `<div class="card"><h2>Bonus so'rovlari</h2>${reqHtml}</div>` : ''}
           ${other.length ? `<div class="card"><h2>Avvalgi so'rovlar</h2>${otherHtml}</div>` : ''}
@@ -2876,6 +2876,10 @@ async function pageSettings() {
         <div class="seg"><button data-m="off" class="${s.minAttendScore !== 'on' ? 'on' : ''}">O'chiq</button><button data-m="on" class="${s.minAttendScore === 'on' ? 'on' : ''}">Yoqiq</button></div></div>
       <div class="card"><h2>Bittadan savol (darsdagi quizlar)</h2><p class="muted">"Test sifatida boshlash": talaba bittadan savol ko'radi, har biriga alohida vaqt (25 s / 40 s / 60 s), orqaga qaytib bo'lmaydi — butun quizni rasmga olib AI'ga berish qiyinlashadi. Bonus va shaxsiy testlar doim shunday ishlaydi. Darsdagi quiz sekin ishlasa, o'chirib qo'ying.</p>
         <div class="seg"><button data-sq="off" class="${s.seqClass === 'off' ? 'on' : ''}">O'chiq</button><button data-sq="on" class="${s.seqClass !== 'off' ? 'on' : ''}">Yoqiq</button></div></div>
+      <div class="card"><h2>Ikkinchi imkoniyat (darsdagi quizdan keyin)</h2><p class="muted">Quizni topshirgach, talaba bitta xato savolini yana ishlaydi. To'g'ri topsa +1 tanga; jurnaldagi baho o'zgarmaydi. Faqat quiz ochiq paytda, to'g'ri javob ko'rsatilmaydi.</p>
+        <div class="seg"><button data-rdm="off" class="${s.redeem === 'off' ? 'on' : ''}">O'chiq</button><button data-rdm="on" class="${s.redeem !== 'off' ? 'on' : ''}">Yoqiq</button></div></div>
+      <div class="card"><h2>Takrorlash eslatmalari</h2><p class="muted">Xato qilingan quiz savollari 1, 3 va 7 kundan keyin talabaga qayta chiqadi. Kechqurun (19:00 dan keyin) bugun 3 va undan ko'p savoli bor, hali mashq qilmagan talabaga bot eslatadi — bitta talabaga ko'pi bilan 2 kunda bir marta.</p>
+        <div class="seg"><button data-rvr="off" class="${s.reviewRemind === 'off' ? 'on' : ''}">O'chiq</button><button data-rvr="on" class="${s.reviewRemind !== 'off' ? 'on' : ''}">Yoqiq</button></div></div>
       <div class="card"><h2>Muddat eslatmalari</h2><p class="muted">Har kuni kechqurun (18:00 dan keyin) talaba boti ulangan talabalarga shaxsan eslatadi: guruhidagi muddatdan 3 kun va 1 kun oldin.</p>
         <div class="seg"><button data-rm="off" class="${s.reminders !== 'on' ? 'on' : ''}">O'chiq</button><button data-rm="on" class="${s.reminders === 'on' ? 'on' : ''}">Yoqiq</button></div></div>
       <div class="card"><h2>Guruh chatlari uchun alohida bot <span class="pill gray">ixtiyoriy</span></h2>
@@ -2911,6 +2915,8 @@ async function pageSettings() {
     $$('[data-m]').forEach(b => b.onclick = async () => { try { await api('setMinAttend', b.dataset.m === 'on'); toast('Saqlandi'); pageSettings(); } catch (e) { fail(e); } });
     $('#gbts').onclick = async () => { $('#gbts').disabled = true; try { await api('setGroupBot', $('#gbt').value); toast('Saqlandi'); pageSettings(); } catch (e) { $('#gbts').disabled = false; fail(e); } };
     $$('[data-rm]').forEach(b => b.onclick = async () => { try { await api('setReminders', b.dataset.rm === 'on'); toast('Saqlandi'); pageSettings(); } catch (e) { fail(e); } });
+    $$('[data-rdm]').forEach(b => b.onclick = async () => { try { await api('setRedeem', b.dataset.rdm === 'on'); toast('Saqlandi'); pageSettings(); } catch (e) { fail(e); } });
+    $$('[data-rvr]').forEach(b => b.onclick = async () => { try { await api('setReviewRemind', b.dataset.rvr === 'on'); toast('Saqlandi'); pageSettings(); } catch (e) { fail(e); } });
     $('#bts').onclick = async () => { $('#bts').disabled = true; try { await api('setBotToken', $('#bt').value); toast('Bot ulandi'); pageSettings(); } catch (e) { $('#bts').disabled = false; fail(e); } };
     if ($('#crs')) $('#crs').onclick = async () => {
       const bonuses = $$('[data-bp]').map(i => ({ key: i.dataset.bp, price: +i.value, limit: +$(`[data-bl="${i.dataset.bp}"]`).value }));
