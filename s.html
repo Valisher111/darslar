@@ -302,8 +302,9 @@ function quizBox() {
   const left = Math.max(0, Math.round((Date.parse(q.closes_at) - Date.parse(H.now)) / 60000));
   if (q.state === 'done') return `<div class="card quizcard"><div class="small muted">Quiz · bajarildi</div><div class="t">${esc(q.title)}</div><p style="margin:8px 0 0">Bahoingiz: <b>${q.score10}</b> / 10. Javoblarni o'qituvchi quizni yopgandan keyin ko'rasiz.</p>
     ${q.redeem ? `<button class="btn primary block" id="qrd0" style="margin-top:12px">🔁 Ikkinchi imkoniyat: bitta xatoni tuzatish (+${q.redeem.coins} 🪙)</button>` : ''}</div>`;
-  return liveCard() + `<div class="card quizcard"><div class="small" style="color:var(--accent);font-weight:600">● Quiz hozir ochiq</div><div class="t">${esc(q.title)}</div>
-    <p class="small muted" style="margin:4px 0 12px">${q.count} ta savol · taxminan ${left} daqiqa qoldi · bitta urinish</p>
+  const until = q.late ? new Date(q.closes_at).toLocaleTimeString('uz', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+  return liveCard() + `<div class="card quizcard"><div class="small" style="color:var(--accent);font-weight:600">● ${q.late ? 'Darsdagi test sizga hali ochiq' : 'Quiz hozir ochiq'}</div><div class="t">${esc(q.title)}</div>
+    <p class="small muted" style="margin:4px 0 12px">${q.count} ta savol · ${q.late ? (q.state === 'working' ? 'taxminan ' + left + ' daqiqa qoldi' : 'soat ' + until + ' gacha boshlang') + ' · ishlamasangiz, 0 qo\'yiladi' : 'taxminan ' + left + ' daqiqa qoldi'} · bitta urinish</p>
     <button class="btn primary block" id="qgo">${q.state === 'working' ? 'Quizni davom ettirish' : 'Quizni boshlash'}</button></div>`;
 }
 function personalBox() {
@@ -471,6 +472,7 @@ const UZS = [
   [/^Live top 3 \((\d)\) · (.*)$/, (m, a, b) => `Live: top-3 (${a}-o'rin) · ${b}`],
   [/^Practice: (\d+) mistakes fixed$/, (m, a) => `Xatolar ustida ishlash: ${a} ta tuzatildi`],
   [/^Second chance: (.*)$/, (m, a) => 'Ikkinchi imkoniyat: ' + uzS(a)],
+  [/^You can see the answers after (\d{2}:\d{2})\.$/, (m, a) => `Javoblarni soat ${a} dan keyin ko'rasiz (ba'zi talabalar hali ishlayapti).`],
   [/^This chance is no longer available\.$/, "Bu imkoniyat endi yo'q: quiz yopilgan yoki u allaqachon ishlatilgan."],
   [/^Finish the quiz first\.$/, 'Avval quizni tugating.'],
   [/^This question is not in your list\.$/, "Bu savol ro'yxatingizda yo'q."],
