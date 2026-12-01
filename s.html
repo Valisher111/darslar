@@ -530,7 +530,9 @@ function showCoinGuide() {
       'Darsda faol bo\'lsangiz, o\'qituvchi <b>+1 / +2 / +3</b> beradi',
       '<b>Quizlar → Xatolarim ustida ishlash</b>: kuniga 5 ta to\'g\'ri javob → <b>+1</b>',
       `<b>Qo'shimcha tanga testi</b> (haftasiga ${e.per || 2} ta): o'tgan mavzulardan ${t.count} ta savol, ${(e.coins || [[100, 2], [80, 1]]).slice().reverse().map(c => '<b>' + c[0] + '%</b> → <b>+' + c[1] + '</b>').join(', ')}. So'rov yuborasiz — o'qituvchi ruxsat beradi yoki ${e.autoMin || 30} daqiqadan keyin test o'zi ochiladi`,
-      'Test paytida boshqa ilovaga o\'tsangiz, o\'sha test uchun tanga berilmaydi'])}
+      'Darsdagi quizdan keyin <b>Ikkinchi imkoniyat</b>: bitta xato savolni yana ishlaysiz, to\'g\'ri topsangiz → <b>+1</b> (baho o\'zgarmaydi)',
+      'Test paytida boshqa ilovaga o\'tsangiz, o\'sha test uchun tanga berilmaydi',
+      '<b>XP va daraja</b>: XP — semestrda topgan barcha tangalaringiz. Do\'kondan xarid qilsangiz ham XP kamaymaydi. Guruh reytingi XP bo\'yicha.'])}
     <h3 style="margin:14px 0 4px">2. Tangani nimaga sarflaysiz</h3><ul class="list">${rows}</ul>
     <h3 style="margin:14px 0 4px">3. Bonusni qanday olasiz</h3>
     <ol style="margin:6px 0 0;padding-left:22px">
