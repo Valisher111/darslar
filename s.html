@@ -177,7 +177,7 @@ svg text{fill:var(--muted);font-size:10px;font-family:inherit}
 
 /* ================= Design "Yashil o'yin" (03.12.2026): playful green, chunky buttons, light/dark toggle ================= */
 :root,html.tgl,html.theme-light,html.tgd.theme-light{
-  --bg:#f4f7f2; --panel:#fff; --ink:#1f2a1c; --muted:#5b6658; --line:#e1e7dc; --soft:#f2f6ee;
+  --bg:#f4f7f2; --panel:#fff; --ink:#121a10; --muted:#3f4a3b; --line:#e1e7dc; --soft:#f2f6ee;
   --accent:#2f7d00; --accent-2:#58cc02; --accent-ink:#fff; --accent-soft:#e6f6d6; --fill:#358500; --fill-sh:#245c00;
   --gold:#e8a600; --gold-soft:#fff4cc; --gold-ink:#7a5200; --sky:#126e9c; --sky-soft:#ddf3fd;
   --good:#2f7d00; --good-soft:#e6f6d6; --warn:#8a5a00; --warn-soft:#fff4cc; --bad:#c03338; --bad-soft:#ffe3e3; --ro:#eef2ea;
@@ -185,7 +185,7 @@ svg text{fill:var(--muted);font-size:10px;font-family:inherit}
   color-scheme:light;
 }
 html.tgd,html.theme-dark,html.tgl.theme-dark{
-  --bg:#111b1f; --panel:#18252b; --ink:#eef3f5; --muted:#a3b4bb; --line:#2b3c44; --soft:#1e2e35;
+  --bg:#111b1f; --panel:#18252b; --ink:#f6f9fa; --muted:#c3d0d5; --line:#2b3c44; --soft:#1e2e35;
   --accent:#6edb17; --accent-2:#58cc02; --accent-ink:#0f1e04; --accent-soft:#223a17; --fill:#58cc02; --fill-sh:#3a7f02;
   --gold:#ffc800; --gold-soft:#3a3214; --gold-ink:#ffd95a; --sky:#6cc9f5; --sky-soft:#163646;
   --good:#6edb17; --good-soft:#223a17; --warn:#ffcf4d; --warn-soft:#3a3214; --bad:#ff7b7f; --bad-soft:#3f1f22; --ro:#1c2a30;
@@ -194,7 +194,7 @@ html.tgd,html.theme-dark,html.tgl.theme-dark{
 }
 @media (prefers-color-scheme: dark){
   :root:not(.theme-light):not(.tgl){
-    --bg:#111b1f; --panel:#18252b; --ink:#eef3f5; --muted:#a3b4bb; --line:#2b3c44; --soft:#1e2e35;
+    --bg:#111b1f; --panel:#18252b; --ink:#f6f9fa; --muted:#c3d0d5; --line:#2b3c44; --soft:#1e2e35;
     --accent:#6edb17; --accent-2:#58cc02; --accent-ink:#0f1e04; --accent-soft:#223a17; --fill:#58cc02; --fill-sh:#3a7f02;
     --gold:#ffc800; --gold-soft:#3a3214; --gold-ink:#ffd95a; --sky:#6cc9f5; --sky-soft:#163646;
     --good:#6edb17; --good-soft:#223a17; --warn:#ffcf4d; --warn-soft:#3a3214; --bad:#ff7b7f; --bad-soft:#3f1f22; --ro:#1c2a30;
@@ -288,6 +288,14 @@ input.gap,select,.ord{border-width:2px;border-radius:14px}
   .hgrid .ha{grid-area:a}.hgrid .hb{grid-area:b}.hgrid .hs{grid-area:s;position:sticky;top:92px}
   .toast{bottom:32px}
 }
+
+/* 03.12 (2): crisper, a little bigger text */
+html,body{font-size:17px;font-weight:600;-webkit-font-smoothing:auto;-moz-osx-font-smoothing:auto;text-rendering:optimizeLegibility}
+b,strong{font-weight:800}
+.small,header .hi,header .sub{font-size:15px}
+.stat span,nav.tabs button{font-size:14px}
+.pod .nm,.pod .xp{font-size:15px}
+.muted{font-weight:600}
 </style>
 <script>
 /* Light/dark toggle (03.12.2026): the choice is kept on this device; without a choice the page follows the phone (or Telegram). */
