@@ -487,6 +487,25 @@ b,strong{font-weight:800}
 .stat span{font-size:14px}
 table.g{font-size:14px} table.g thead th:not(.st){font-size:13px}
 .kv{font-size:15px}.pill{font-size:13px}.brand small,.side-foot{font-size:13px}.chip{font-size:15px}
+/* 07.12.2026 design audit (Impeccable): phone grade rows, fill menu, touch targets; style unchanged */
+.fillmenu{position:relative}
+.fillmenu summary{list-style:none}.fillmenu summary::-webkit-details-marker{display:none}
+.fillmenu .fm{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:flex;flex-direction:column;gap:6px;padding:8px;min-width:max-content;background:var(--panel);border:2px solid var(--line);border-radius:14px;box-shadow:0 4px 0 var(--line)}
+.fillmenu .fm .btn{justify-content:flex-start;text-align:left;white-space:nowrap;width:100%}
+@media (max-width:600px){
+  .fillmenu .fm{right:auto;left:0}
+  .dlist li:not(.attrow){flex-wrap:wrap;row-gap:8px}
+  .dlist li:not(.attrow) .nm{flex:1 1 calc(100% - 40px);font-weight:700}
+  .dlist li:not(.attrow) .mark{flex:1;margin-left:36px}
+}
+@media (pointer:coarse){
+  .btn.sm,.chip,.seg button{min-height:44px}
+  .quick button{min-width:44px}
+}
+@media (prefers-reduced-motion: reduce){
+  #lv .rr-crew i,#lv .rr-bot.near{animation:none!important}
+  .lv-conf,.lv-float{display:none!important}
+}
 </style>
 <script>
 /* Light/dark toggle (03.12.2026): the choice is kept on this device; without a choice the page follows the phone (or Telegram). */
@@ -1033,8 +1052,9 @@ function dayView(d, days) {
     <div class="card"><div class="row" style="margin-bottom:10px;gap:8px">
         <div class="seg"><button data-dm="marks" class="${att ? '' : 'on'}">Baholar</button><button data-dm="att" class="${att ? 'on' : ''}">Davomat</button></div>
         <span class="spacer"></span>
+        <details class="fillmenu"><summary class="btn sm">To'ldirish ▾</summary><div class="fm" onclick="if(event.target.closest('button'))this.parentNode.open=false">
         <button class="btn sm" id="fillavg" title="Har bir bo'sh katakka talabaning avvalgi darslardagi o'rtachasi qo'yiladi">Bo'shlarni o'rtacha bilan to'ldirish</button>
-        ${att ? '' : '<button class="btn sm" id="fillrest" title="Hamma bo\'sh kataklarga bir xil baho">Bo\'shlarni to\'ldirish…</button>'}
+        ${att ? '' : '<button class="btn sm" id="fillrest" title="Hamma bo\'sh kataklarga bir xil baho">Bo\'shlarni bir xil baho bilan…</button>'}</div></details>
         <button class="btn sm primary" id="finish">✓ Darsni yakunlash</button></div>
       <p class="small muted" style="margin:0 0 8px">${att ? 'Darsda <b>not</b> talabani bosing: katakka 0 (= kelmagan) qo\'yiladi. Qayta bossangiz bekor bo\'ladi. Keyin Saqlash\'ni bosing.' : '0–10 baho yozing. 0 = kelmagan. Keyin Saqlash\'ni bosing.'}</p>
       <ul class="dlist">${d.students.map(s => {

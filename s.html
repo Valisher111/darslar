@@ -296,6 +296,14 @@ b,strong{font-weight:800}
 .stat span,nav.tabs button{font-size:14px}
 .pod .nm,.pod .xp{font-size:15px}
 .muted{font-weight:600}
+/* 07.12.2026 design audit (Impeccable): contrast + touch targets, style unchanged */
+.pod .st{color:#1f2328;box-shadow:inset 0 -5px 0 rgba(0,0,0,.12)}
+@media (pointer:coarse){
+  .hchip{min-height:44px;padding:6px 12px}
+  .ord button{width:44px;height:44px}
+  .btn.sm{min-height:44px}
+}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
 </style>
 <script>
 /* Light/dark toggle (03.12.2026): the choice is kept on this device; without a choice the page follows the phone (or Telegram). */
@@ -501,6 +509,8 @@ function reviewMini() {
     <div style="flex:1;min-width:0"><b>Bugun ${r.due} ta savolni takrorlang</b><div class="small muted">Darsdagi xatolaringiz · 5 tasi to'g'ri → +1 🪙</div></div>
     <button class="btn primary" id="rvgo">Boshlash</button></div></div>`;
 }
+/* history time "2026-12-07 10:12" → "7-dek 10:12", like the other dates on the page */
+const hTime = t => { const m = /^\d{4}-(\d{2})-(\d{2})\s*(.*)$/.exec(String(t || '')); return m ? md(m[2] + '.' + m[1]) + (m[3] ? ' ' + m[3] : '') : String(t || '').slice(5); };
 const inDays = n => n == null ? '' : n <= 0 ? 'bugun' : n === 1 ? 'ertaga' : n + ' kundan keyin';
 function chart(series) {
   const pts = series.filter(s => s.raw !== ''); if (pts.length < 2) return '';
@@ -582,17 +592,17 @@ function tCoins() {
       <div style="text-align:right"><div style="font-weight:800;margin-bottom:6px">${b.price} 🪙</div><button class="btn ${b.ok ? 'primary' : ''}" data-buy="${esc(b.key)}" ${b.ok ? '' : 'disabled'}>${b.key === 'makeup' ? 'Testni boshlash' : 'Sotib olish'}</button></div></li>`).join('');
   const e = s.earn;
   const earnCard = e && e.per ? `<div class="card"><h2>➕ Qo'shimcha tanga testi</h2>
-      <p class="small muted" style="margin:0 0 8px">O'tgan mavzulardan ${e.count} ta savol. ${e.coins.slice().reverse().map(c => `<b>${c[0]}%</b> → <b>+${c[1]}</b>`).join(', ')} tanga. Haftasiga ${e.per} ta. So'rov yuborasiz → o'qituvchi ruxsat beradi yoki ${e.autoMin} daqiqadan keyin test o'zi ochiladi.</p>
+      <p class="small muted" style="margin:0 0 8px">O'tgan mavzulardan ${e.count} ta savol. ${e.coins.slice().reverse().map(c => `<b>${c[0]}%</b> → <b>+${c[1]}</b>`).join(', ')} tanga. Haftasiga ${e.per} ta. So'rov yuborasiz → ${e.autoMin} daqiqadan keyin test o'zi ochiladi.</p>
       <div class="row" style="display:flex;align-items:center;gap:10px"><span class="small" style="flex:1">Bu hafta: <b>${e.left} / ${e.per}</b> qoldi${e.ok ? '' : `<br><span style="color:var(--warn)">${esc(uzS(e.why))}</span>`}</span>
       <button class="btn ${e.ok ? 'primary' : ''}" data-earn ${e.ok ? '' : 'disabled'}>So'rash</button></div></div>` : '';
   const cards = s.cards.map(x => `<li style="align-items:flex-start"><div style="flex:1;min-width:0"><b>🟨 Sariq karta</b><div class="small muted">${esc(uzS(x.reason))} · ${esc(x.at)}</div>
       ${x.ok ? '' : x.why ? `<div class="small" style="color:var(--warn)">${esc(uzS(x.why))}</div>` : ''}</div><button class="btn ${x.ok ? 'primary' : ''}" data-cardtest="${esc(x.card)}" ${x.ok ? '' : 'disabled'}>Test bilan olib tashlash</button></li>`).join('');
   const reqs = s.requests.map(r => `<li style="flex-wrap:wrap"><div style="flex:1 1 100%;min-width:0"><b>${esc(uzS(r.title))}</b><div class="small muted">${esc(r.created_at)}${r.kind !== 'card' && r.target ? ' · dars: ' + esc(md(r.target)) : ''}${r.score !== '' && r.score != null ? ' · test: ' + esc(r.score) + (r.key === 'makeup' ? ' / 10' : '%') : ''}${r.kind === 'earn' && r.status === 'done' ? ' · ' + esc(uzS(r.written)) : ''}</div></div>
-      <div style="display:flex;gap:8px;align-items:center;width:100%;margin-top:6px"><span class="pill ${(BST[r.status] || ['gray'])[0]}" style="margin-right:auto">${esc(r.status === 'requested' && r.kind === 'earn' ? 'ruxsat kutilmoqda (' + ((s.earn && s.earn.autoMin) || 30) + ' daqiqada o\'zi ochiladi)' : r.status === 'approved' && r.kind !== 'card' && r.mode === 'instant' ? 'testni ishlang' : (BST[r.status] || [, r.status])[1])}</span>${r.canStart ? `<button class="btn sm primary" data-bt="${esc(r.id)}">Testni boshlash</button>` : ''}
+      <div style="display:flex;gap:8px;align-items:center;width:100%;margin-top:6px"><span class="pill ${(BST[r.status] || ['gray'])[0]}" style="margin-right:auto">${esc(r.status === 'requested' && r.kind === 'earn' ? ((s.earn && s.earn.autoMin) || 30) + ' daqiqada o\'zi ochiladi' : r.status === 'approved' && r.kind !== 'card' && r.mode === 'instant' ? 'testni ishlang' : (BST[r.status] || [, r.status])[1])}</span>${r.canStart ? `<button class="btn sm primary" data-bt="${esc(r.id)}">Testni boshlash</button>` : ''}
       ${['requested', 'approved', 'failed1'].includes(r.status) ? `<button class="btn sm" data-bc="${esc(r.id)}" title="Bekor qilish">✕</button>` : ''}</div></li>`).join('');
   const board = c.board.map(x => `<li style="${x.me ? 'background:var(--accent-soft);border-radius:10px;padding-left:8px;padding-right:8px' : ''}"><span style="min-width:26px" class="muted">${x.rank}</span>
       <span style="flex:1;min-width:0">${esc(x.name)}${x.yellow ? ' ' + '🟨'.repeat(Math.min(2, x.yellow)) : ''}${x.me ? ' <span class="small muted">(siz)</span>' : ''}${x.level ? `<div class="small muted">${x.level}-daraja · ${esc(x.levelName || '')}</div>` : ''}</span><b>${x.xp != null ? x.xp + ' XP' : x.balance}</b></li>`).join('');
-  const hist = c.history.map(h => `<li><span style="flex:1;min-width:0"><span class="small muted">${esc(h.time.slice(5))}</span> · ${esc(uzS(h.reason))}</span>
+  const hist = c.history.map(h => `<li><span style="flex:1;min-width:0"><span class="small muted">${esc(hTime(h.time))}</span> · ${esc(uzS(h.reason))}</span>
       <b style="color:${h.amount < 0 ? 'var(--bad)' : 'var(--good)'}">${h.amount > 0 ? '+' : ''}${h.amount}</b></li>`).join('');
   const lv = c.level;
   const lvHtml = lv ? `<div style="margin:14px auto 0;max-width:340px;text-align:left"><div class="row" style="display:flex;align-items:baseline;gap:8px"><b>${lv.n}-daraja · ${esc(lv.name)}</b><span class="small muted" style="margin-left:auto">${lv.xp} XP</span></div>
@@ -712,7 +722,7 @@ function showCoinGuide() {
       'Live game\'da eng yaxshi 3 talik → yana <b>+1</b>',
       'Darsda faol bo\'lsangiz, o\'qituvchi <b>+1 / +2 / +3</b> beradi',
       '<b>Quizlar → Xatolarim ustida ishlash</b>: kuniga 5 ta to\'g\'ri javob → <b>+1</b>',
-      `<b>Qo'shimcha tanga testi</b> (haftasiga ${e.per || 2} ta): o'tgan mavzulardan ${t.count} ta savol, ${(e.coins || [[100, 2], [80, 1]]).slice().reverse().map(c => '<b>' + c[0] + '%</b> → <b>+' + c[1] + '</b>').join(', ')}. So'rov yuborasiz — o'qituvchi ruxsat beradi yoki ${e.autoMin || 30} daqiqadan keyin test o'zi ochiladi`,
+      `<b>Qo'shimcha tanga testi</b> (haftasiga ${e.per || 2} ta): o'tgan mavzulardan ${t.count} ta savol, ${(e.coins || [[100, 2], [80, 1]]).slice().reverse().map(c => '<b>' + c[0] + '%</b> → <b>+' + c[1] + '</b>').join(', ')}. So'rov yuborasiz: ${e.autoMin || 30} daqiqadan keyin test o'zi ochiladi`,
       'Darsdagi quizdan keyin <b>Ikkinchi imkoniyat</b>: bitta xato savolni yana ishlaysiz, to\'g\'ri topsangiz → <b>+1</b> (baho o\'zgarmaydi)',
       'Test paytida boshqa ilovaga o\'tsangiz, o\'sha test uchun tanga berilmaydi',
       '<b>XP va daraja</b>: XP — semestrda topgan barcha tangalaringiz. Do\'kondan xarid qilsangiz ham XP kamaymaydi. Guruh reytingi XP bo\'yicha.'])}
@@ -750,7 +760,7 @@ function bindCoinBtns() {
     shopReq(b, it.key, '');
   });
   $$('[data-earn]').forEach(b => b.onclick = () => { const e = H.shop.earn;
-    if (confirm(`Qo'shimcha tanga testini so'raysizmi?\n${e.count} ta savol: ${e.coins.slice().reverse().map(c => c[0] + '% → +' + c[1]).join(', ')} tanga.\nO'qituvchi ruxsat beradi yoki ${e.autoMin} daqiqadan keyin test o'zi ochiladi (botga xabar keladi).`)) shopReq(b, 'earn', ''); });
+    if (confirm(`Qo'shimcha tanga testini so'raysizmi?\n${e.count} ta savol: ${e.coins.slice().reverse().map(c => c[0] + '% → +' + c[1]).join(', ')} tanga.\n${e.autoMin} daqiqadan keyin test o'zi ochiladi (botga xabar keladi).`)) shopReq(b, 'earn', ''); });
   $$('[data-cardtest]').forEach(b => b.onclick = () => { if (confirm(freeLeft() ? `Bu sariq kartani test bilan olib tashlaysizmi?\nTest HOZIR boshlanadi: ${H.shop.test.count} ta savol, ${H.shop.test.minutes} daqiqa, ${H.shop.test.pass}%.` : "O'qituvchidan sariq kartani test bilan olib tashlashni so'raysizmi?")) shopReq(b, 'card', b.dataset.cardtest); });
   $$('[data-bc]').forEach(b => b.onclick = async () => { if (!confirm("Bu so'rovni bekor qilasizmi?")) return; b.disabled = true; try { H.shop = await api('stBonusCancel', b.dataset.bc); render(); } catch (e) { fail(e); b.disabled = false; } });
 }
@@ -927,7 +937,7 @@ function isAnswered(q) {
 }
 function drawQuiz() {
   const L = 'ABCDEF';
-  $('#quiz').innerHTML = `${PREVIEW ? '' : wmHtml()}<div class="qtop"><div class="in"><div style="flex:1;min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(uzS(Q.title))}</div><div class="small" style="color:#9cc3b5" id="qcount"></div></div><div class="timer" id="tmr">--:--</div></div></div>
+  $('#quiz').innerHTML = `${PREVIEW ? '' : wmHtml()}<div class="qtop"><div class="in"><div style="flex:1;min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(uzS(Q.title))}</div><div class="small" style="color:var(--muted)" id="qcount"></div></div><div class="timer" id="tmr">--:--</div></div></div>
     <div class="qprog"><i id="qpi" style="width:0"></i></div><div id="gbar"></div>
     <div class="qwrap nocopy">${Q.questions.map((q, n) => `<div class="card q" data-q="${esc(q.id)}"><div class="n">Savol ${n + 1} / ${Q.questions.length}</div><div class="p">${esc(q.prompt)}</div><div class="body"></div></div>`).join('')}
       <p class="small muted" style="text-align:center">Javoblaringiz avtomatik saqlanadi. Tugatgach, <b>Tugatish</b> tugmasini bosing.</p></div>
@@ -1009,7 +1019,7 @@ function wmHtml() {
 function drawSeq() {
   const q = Q.question, L = 'ABCDEF';
   Q.questions = [q];   // drawQ / answered() work on the current question only
-  $('#quiz').innerHTML = `${wmHtml()}<div class="qtop"><div class="in"><div style="flex:1;min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(uzS(Q.title))}</div><div class="small" style="color:#9cc3b5">Savol ${Q.index + 1} / ${Q.total} · orqaga qaytib bo'lmaydi</div></div><div class="timer" id="tmr">--</div></div></div>
+  $('#quiz').innerHTML = `${wmHtml()}<div class="qtop"><div class="in"><div style="flex:1;min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(uzS(Q.title))}</div><div class="small" style="color:var(--muted)">Savol ${Q.index + 1} / ${Q.total} · orqaga qaytib bo'lmaydi</div></div><div class="timer" id="tmr">--</div></div></div>
     <div class="qprog"><i id="qpi" style="width:${(Q.index / Q.total * 100).toFixed(1)}%"></i></div><div id="gbar"></div>
     <div class="qwrap nocopy"><div class="card q" data-q="${esc(q.id)}"><div class="n">Savol ${Q.index + 1} / ${Q.total}</div><div class="p">${esc(q.prompt)}</div><div class="body"></div></div>
       <div class="seqbar"><i id="sqb" style="width:100%"></i></div>
