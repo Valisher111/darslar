@@ -2894,6 +2894,10 @@ async function pageCoins(c) {
         <span class="muted" style="min-width:92px">${esc(h.time.slice(5))}</span><span style="flex:1;min-width:0">${esc(h.name)} · ${esc(h.reason)}</span>
         <b style="min-width:34px;text-align:right;color:${h.amount < 0 ? 'var(--bad)' : h.amount ? 'var(--good)' : 'inherit'}">${h.amount > 0 ? '+' : ''}${h.amount}</b>
         ${h.amount > 0 && h.source !== 'bonus' ? `<button class="btn sm" data-undo="${esc(h.id)}" title="Bekor qilish">↶</button>` : '<span style="width:34px"></span>'}</div>`).join('') : '<div class="empty">Hali tanga yo\'q.</div>';
+    const gifts = c.gifts || [];   // 19.12.2026: sticker gifts
+    const giftsHtml = gifts.length ? gifts.map(x => `<div class="row small" style="padding:6px 0;border-bottom:1px solid var(--line);align-items:flex-start"><span style="font-size:20px;line-height:1.2">${x.icon}</span>
+        <span style="flex:1;min-width:0"><b>${esc(x.from)}</b> → <b>${esc(x.to)}</b> · ${esc(x.title)} · ${x.price} 🪙<div class="muted">${esc(x.time.slice(5))}${x.message ? ' · ' : ''}${x.message ? (x.hidden ? '<s>' + esc(x.message) + '</s> (yashirilgan)' : '«' + esc(x.message) + '»') : ''}</div></span>
+        ${x.message ? `<button class="btn sm" data-ghide="${esc(x.id)}" data-on="${x.hidden ? 0 : 1}">${x.hidden ? "Ko'rsatish" : 'Yashirish'}</button>` : ''}</div>`).join('') : '<div class="empty">Hali stiker sovg\'a qilinmagan.</div>';
     view().innerHTML = `<div class="row" style="margin-bottom:14px"><span class="muted" style="flex:1;min-width:200px">Tanga tizimi talabalarga qanday tushuntirilishini ko'ring yoki proyektorda ko'rsating.</span><button class="btn primary" id="cguide">📖 Talabalar uchun qo'llanma</button></div>
       ${req.length ? `<div class="card" style="border:2px solid var(--warn,#e6a700)"><h2>🪙 Bonus so'rovlari</h2>${reqHtml}
         <div class="small muted" style="margin-top:6px">Qo'shimcha tanga testi: ${c.rules.test.count} savol, ${((c.rules.earn && c.rules.earn.coins) || [[100, 2], [80, 1]]).slice().reverse().map(x => x[0] + '% → +' + x[1]).join(', ')} tanga; javob bermasangiz ${(c.rules.earn && c.rules.earn.autoMin) || 30} daqiqadan keyin o'zi ochiladi. Sariq kartani olib tashlash testi: haftalik ${c.rules.autoPerWeek || 0} ta bepul testdan keyin sizning ruxsatingiz bilan, o'tish uchun ${c.rules.test.pass}%. Botda ham tasdiqlashingiz mumkin.</div></div>` : ''}
@@ -2903,6 +2907,7 @@ async function pageCoins(c) {
           <div class="card"><div class="row"><h2 style="flex:1">Reyting</h2><button class="btn sm" id="t5">🏆 Haftalik Top-5</button></div>
             <table class="tbl" style="width:100%"><thead><tr><th>#</th><th>Talaba</th><th style="text-align:right">XP</th><th style="text-align:right">Tangalar</th><th style="text-align:right">topdi</th><th style="text-align:right">sarfladi</th></tr></thead><tbody>${boardHtml}</tbody></table></div>
           <div class="card"><h2>Kartalar</h2>${cardsHtml}<div class="small muted" style="margin-top:6px">Sariq karta bonus do'konini yopadi. Ikki sariq karta = qizil: tangalar muzlatiladi. Talaba testdan o'tib kartani olib tashlashi mumkin.</div></div>
+          <div class="card"><h2>🎁 Stiker sovg'alari</h2>${giftsHtml}<div class="small muted" style="margin-top:6px">Talabalar 3–10 tangaga stiker sotib olib guruhdoshiga yuboradi: bitta odamga kuniga 1 ta, o'ziga mumkin emas. Xabarni faqat oluvchi va siz ko'rasiz; nojo'ya bo'lsa, yashiring (tanga qaytmaydi).</div></div>
           ${!req.length ? `<div class="card"><h2>Bonus so'rovlari</h2>${reqHtml}</div>` : ''}
           ${other.length ? `<div class="card"><h2>Avvalgi so'rovlar</h2>${otherHtml}</div>` : ''}
         </div>
@@ -2919,6 +2924,7 @@ async function pageCoins(c) {
       if (why == null) return; busy(b, async () => { pageCoins(await api('cardGive', S.group, b.dataset.card, why)); toast('Sariq karta berildi'); });
     });
     $$('[data-cardrm]').forEach(b => b.onclick = () => { if (confirm('Bu karta olib tashlansinmi?')) busy(b, async () => pageCoins(await api('cardRemove', b.dataset.cardrm))); });
+    $$('[data-ghide]').forEach(b => b.onclick = () => busy(b, async () => pageCoins(await api('giftHide', b.dataset.ghide, b.dataset.on === '1'))));
     $$('[data-undo]').forEach(b => b.onclick = () => { if (confirm('Bu yozuv bekor qilinsinmi?')) busy(b, async () => pageCoins(await api('coinUndo', b.dataset.undo))); });
     $$('[data-bok]').forEach(b => b.onclick = () => busy(b, async () => { pageCoins(await api('bonusDecide', b.dataset.bok, true)); toast('Tasdiqlandi. Talaba botda xabar oladi.'); }));
     $$('[data-bno]').forEach(b => b.onclick = () => { if (confirm('Bu so\'rov rad etilsinmi? Tanga yechilmaydi.')) busy(b, async () => pageCoins(await api('bonusDecide', b.dataset.bno, false))); });
