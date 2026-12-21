@@ -826,7 +826,7 @@ function giftCards() {
   return `<div class="card"><h2>🎁 Stiker sovg'a qilish</h2>
       <p class="small muted" style="margin:0 0 12px">Guruhdoshingizga stiker va bir qator tabrik yuboring. Bitta odamga kuniga 1 ta. Unga tanga o'tmaydi, sizning XP ingiz kamaymaydi.${c.frozen ? '<br><span style="color:var(--bad)">Qizil karta: tangalar muzlatilgan.</span>' : !g.on ? '<br><span style="color:var(--warn)">Stiker sovg\'alari hozir o\'chirilgan.</span>' : ''}</p>
       <div class="stgrid">${shop}</div>${giftAll ? '' : `<button class="btn block" data-giftall style="margin-top:12px">Hamma stikerlar (${g.catalog.length})</button>`}</div>
-    <div class="card" id="gwall"><h2>Stikerlar devorim${g.got ? ` · ${g.got}` : ''}</h2>${wall ? `<div class="stgrid">${wall}</div>` : '<p class="muted" style="margin:0">Hozircha stiker yo\'q. Guruhdoshlaringizga yordam bering — stikerlar keladi!</p>'}
+    <div class="card" id="gwall"><h2>Stikerlar devorim${g.got ? ` · ${g.got}` : ''}</h2>${wall ? `<div class="stgrid">${wall}</div>` : '<p class="muted" style="margin:0">Hozircha stiker yo\'q. Guruhdoshlaringiz sizga rahmat aytmoqchi bo\'lsa, stikerlari shu yerda chiqadi.</p>'}
       ${got ? `<h3 style="margin:16px 0 4px">Kimdan keldi</h3><ul class="list">${got}</ul>` : ''}</div>`;
 }
 function giftFeed() {
