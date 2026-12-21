@@ -296,6 +296,21 @@ b,strong{font-weight:800}
 .stat span,nav.tabs button{font-size:14px}
 .pod .nm,.pod .xp{font-size:15px}
 .muted{font-weight:600}
+/* 19.12.2026: sticker gifts */
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
+.stk{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:104px;padding:10px 6px;border-radius:16px;border:2px solid var(--c);border-bottom-width:4px;background:var(--panel);background:color-mix(in srgb,var(--c) 13%,var(--panel));color:var(--ink);font:inherit;text-align:center;cursor:pointer;transition:transform 160ms cubic-bezier(0.22,1,0.36,1)}
+.stk:active{transform:translateY(2px)}
+.stk[disabled]{cursor:default;opacity:.55}
+div.stk{cursor:default}
+.stk .i{font-size:32px;line-height:1.1}
+.stk .t{font-weight:800;font-size:14px;line-height:1.2}
+.stk .p{font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.stk .x{position:absolute;top:-8px;right:-6px;min-width:26px;padding:2px 7px;border-radius:999px;background:var(--c);color:#fff;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.gsheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;display:flex;align-items:flex-end;justify-content:center}
+.gsheet .card{width:100%;max-width:560px;max-height:88vh;overflow:auto;margin:0;border-radius:18px 18px 0 0;padding:18px 18px 24px}
+.gsheet label{display:block;font-weight:700;margin:14px 0 6px}
+.gsheet select,.gsheet input{width:100%;box-sizing:border-box;padding:12px;font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
+.gfeed li{font-size:15px}
 </style>
 <script>
 /* Light/dark toggle (03.12.2026): the choice is kept on this device; without a choice the page follows the phone (or Telegram). */
@@ -480,7 +495,7 @@ function tHome() {
   const dl = H.deadlines.slice(0, 4).map(d => `<li><div style="flex:1;min-width:0"><b>${esc(d.title)}</b><div class="small muted">${esc(md(d.due_date))} · ${esc(d.type)}${d.notes ? ' · ' + esc(d.notes) : ''}</div></div>
     ${d.days < 0 ? '<span class="pill gray">o\'tdi</span>' : d.days === 0 ? '<span class="pill bad">bugun</span>' : d.days <= 3 ? `<span class="pill warn">${d.days} kun qoldi</span>` : `<span class="pill">${d.days} kun qoldi</span>`}</li>`).join('');
   const hw = H.lessons.filter(l => l.homework).slice(-1)[0];
-  $('#view').innerHTML = `<div class="hgrid"><div class="ha">${personalBox()}${quizBox()}${reviewMini()}</div><div class="hs">${coinMini()}${top5()}</div><div class="hb">
+  $('#view').innerHTML = `<div class="hgrid"><div class="ha">${personalBox()}${quizBox()}${reviewMini()}</div><div class="hs">${giftMini()}${coinMini()}${top5()}</div><div class="hb">
     <div class="card"><div class="stats">
       <div class="stat"><b>${H.avg == null ? '—' : H.avg}</b><span>o'rtacha bahoingiz</span></div>
       <div class="stat"><b>${H.rank ? ord(H.rank) : '—'}</b><span>${H.rank ? 'guruhda ' + H.ranked + ' kishidan' : 'guruhdagi o\'rin'}</span></div>
@@ -602,6 +617,7 @@ function tCoins() {
       <div class="muted">tanga${c.rank && (c.xp || c.balance) > 0 ? ' · XP bo\'yicha guruhda ' + ord(c.rank) + ' (' + c.of + ' kishidan)' : ''}</div>${lvHtml}
       ${c.frozen ? '<p style="color:var(--bad);font-weight:700;margin:10px 0 0">🟥 Qizil karta (2 ta sariq): tanga yig\'a olmaysiz ham, sarflay olmaysiz ham. Kartani test bilan olib tashlang.</p>'
         : c.cards.yellow ? '<p style="color:var(--warn);font-weight:600;margin:10px 0 0">🟨 Sizda sariq karta bor: uni olib tashlamaguncha do\'kon yopiq.</p>' : ''}</div>
+    ${giftCards()}
     <div class="card" id="earncard"><h2>🪙 Tangani qanday yig'asiz</h2>${["Darsdagi quiz yoki Live game: <b>10</b> → <b>+3</b>, <b>8–9.9</b> → <b>+2</b>, <b>6–7.9</b> → <b>+1</b>", "Live game'da eng yaxshi 3 talik → yana <b>+1</b>", "Darsda faol bo'lsangiz, o'qituvchi beradi → <b>+1 / +2 / +3</b>", "Darsdagi quizdan keyin <b>Ikkinchi imkoniyat</b>: bitta xato savolni to'g'ri topsangiz → <b>+1</b>", "<b>Quizlar → Xatolarim ustida ishlash</b>: kuniga 5 ta to'g'ri javob → <b>+1</b>", "<b>Qo'shimcha tanga testi</b> (pastda): <b>80%</b> → <b>+1</b>, <b>100%</b> → <b>+2</b>, haftasiga 2 ta", "🟨 Sariq karta do'konni yopadi. 2 ta sariq = 🟥 qizil: tangalar muzlaydi."].map(x => `<div class="small" style="padding:7px 0;border-bottom:1px solid var(--line)">${x}</div>`).join('')}<button class="btn" data-cguide style="width:100%;margin-top:12px">❓ To'liq qo'llanma: tangani nimaga sarflash, bonus, kartalar</button></div>
     ${coinMini().replace(/<div class="card coinmini"[\s\S]*$/, '')}
     ${cards ? `<div class="card"><h2>Kartalarim</h2><ul class="list">${cards}</ul></div>` : ''}
@@ -611,8 +627,10 @@ function tCoins() {
     ${earnCard}
     ${reqs ? `<div class="card"><h2>So'rovlarim</h2><ul class="list">${reqs}</ul></div>` : ''}
     <div class="card"><h2>Guruh reytingi (XP)</h2><p class="small muted" style="margin:0 0 8px">Reyting topilgan XP bo'yicha: do'kondan xarid qilsangiz, o'rningiz tushmaydi.</p>${podium(c.board)}<ul class="list">${board}</ul></div>
+    ${giftFeed()}
     <div class="card"><h2>Tangalar tarixi</h2>${hist ? `<ul class="list">${hist}</ul>` : '<p class="muted" style="margin:0">Hozircha tanga yo\'q.</p>'}</div>`;
   bindCoinBtns();
+  giftSeen();
   if (!ls.get('ds_cg_seen')) { ls.set('ds_cg_seen', '1'); setTimeout(showCoinGuide, 400); }
 }
 
@@ -627,6 +645,13 @@ const uzT = (key, text, i) => BONUS_UZ[key] ? BONUS_UZ[key][i] : uzS(text);
 const UZS = [
   [/^(.*) \(undone, was -?\d+\)$/, (m, a) => uzS(a) + ' (bekor qilindi)'],
   [/^Red card: coins are frozen\.$/, 'Qizil karta: tangalar muzlatilgan.'],
+  [/^Gift: (.*) → (.*)$/, (m, a, b) => `Stiker sovg'a: ${a} → ${b}`],
+  [/^This sticker was not found\.$/, 'Stiker topilmadi.'],
+  [/^You cannot give a sticker to yourself\.$/, "O'zingizga stiker sovg'a qilib bo'lmaydi."],
+  [/^Sticker gifts are off now\.$/, "Stiker sovg'alari hozir o'chirilgan."],
+  [/^Choose a student from your group\.$/, 'Guruhingizdan bitta talabani tanlang.'],
+  [/^You have already given a sticker to (.*) today\. Try again tomorrow\.$/, (m, a) => `${a} ga bugun stiker yuborgansiz. Ertaga yana yuborishingiz mumkin.`],
+  [/^The coins could not be used\. Try again\.$/, "Tangani yechib bo'lmadi. Qayta urinib ko'ring."],
   [/^You have a yellow card\. Remove it first\.$/, "Sizda sariq karta bor. Avval uni olib tashlang."],
   [/^Used (\d+) of (\d+) this semester\.$/, (m, a, b) => `Bu semestrda ${b} tadan ${a} tasi ishlatilgan.`],
   [/^You need (\d+) more coins?\.$/, (m, a) => `Yana ${a} ta tanga kerak.`],
@@ -716,7 +741,7 @@ function showCoinGuide() {
       'Darsdagi quizdan keyin <b>Ikkinchi imkoniyat</b>: bitta xato savolni yana ishlaysiz, to\'g\'ri topsangiz → <b>+1</b> (baho o\'zgarmaydi)',
       'Test paytida boshqa ilovaga o\'tsangiz, o\'sha test uchun tanga berilmaydi',
       '<b>XP va daraja</b>: XP — semestrda topgan barcha tangalaringiz. Do\'kondan xarid qilsangiz ham XP kamaymaydi. Guruh reytingi XP bo\'yicha.'])}
-    <h3 style="margin:14px 0 4px">2. Tangani nimaga sarflaysiz</h3><ul class="list">${rows}</ul>
+    <h3 style="margin:14px 0 4px">2. Tangani nimaga sarflaysiz</h3><ul class="list">${rows}<li style="align-items:flex-start"><div style="flex:1;min-width:0"><b>🎁 Stiker sovg'a qilish</b><div class="small muted">Guruhdoshingizga tayyor stiker va bir qator tabrik yuborasiz. Bitta odamga kuniga 1 ta, o'zingizga mumkin emas. Unga tanga o'tmaydi, XP ingiz kamaymaydi.</div></div><b style="white-space:nowrap">3–10 🪙</b></li></ul>
     <h3 style="margin:14px 0 4px">3. Bonusni qanday olasiz</h3>
     <ol style="margin:6px 0 0;padding-left:22px">
       <li style="margin:6px 0"><b>Oraliq nazorat</b> va <b>loyiha ishi</b> bonuslari: <b>Sotib olish</b> → tanga yechiladi va ball darhol jurnalga yoziladi. Test yo'q.</li>
@@ -741,6 +766,9 @@ function showCoinGuide() {
 
 function bindCoinBtns() {
   $$('[data-cguide]').forEach(b => b.onclick = showCoinGuide);
+  $$('[data-gift]').forEach(b => b.onclick = () => giftDialog(b.dataset.gift));
+  $$('[data-giftall]').forEach(b => b.onclick = () => { giftAll = true; $$('.stk.hidden').forEach(x => x.classList.remove('hidden')); b.remove(); });
+  $$('[data-giftsee]').forEach(b => b.onclick = () => { tab = 'coins'; buildTabs(); render(); setTimeout(() => { const w = $('#gwall'); if (w) w.scrollIntoView({ block: 'start' }); }, 60); });
   $$('[data-bt]').forEach(b => b.onclick = () => { b.disabled = true; startQuiz(b.dataset.bt); });
   $$('[data-go]').forEach(b => b.onclick = () => { tab = b.dataset.go; buildTabs(); render(); window.scrollTo(0, 0); });
   $$('[data-buy]').forEach(b => b.onclick = () => {
@@ -773,6 +801,68 @@ async function shopReq(b, key, target) {
     if (r && r.status === 'done') { toast(/^pending/.test(r.written || '') ? "Sotib olindi. Ball oraliq nazorat bahosi qo'yilgach qo'shiladi." : 'Sotib olindi. Ball jurnalga yozildi ✓'); render(); return; }
     toast(r && r.kind === 'earn' ? `So'rov yuborildi. Ruxsat bo'lsa yoki ${(H.shop.earn && H.shop.earn.autoMin) || 30} daqiqadan keyin botga xabar keladi.` : "O'qituvchiga yuborildi"); render();
   } catch (e) { fail(e); if (b) b.disabled = false; }
+}
+
+/* ===================== sticker gifts (19.12.2026) ===================== */
+const stkOf = k => ((H.gifts && H.gifts.catalog) || []).find(x => x.key === k) || { key: k, icon: '🎁', title: k, color: '#58cc02' };
+const stTime = t => esc(String(t || '').slice(5).replace(/^(\d\d)-(\d\d)/, (m, a, b) => md(b + '.' + a)));
+function giftMini() {
+  const g = H.gifts; if (!g || !g.received || !g.received.length) return '';
+  const r = g.received[0]; if (r.id <= (ls.get('ds_gift_seen') || '')) return '';
+  const s = stkOf(r.sticker), n = g.received.filter(x => x.id > (ls.get('ds_gift_seen') || '')).length;
+  return `<div class="card"><div class="row" style="display:flex;align-items:center;gap:12px"><span style="font-size:34px;line-height:1">${s.icon}</span>
+    <div style="flex:1;min-width:0"><b>${n > 1 ? `Sizga ${n} ta yangi stiker!` : 'Sizga yangi stiker!'}</b><div class="small muted">${esc(shortName(r.from))} → ${esc(s.title)}${r.message ? ` · «${esc(r.message)}»` : ''}</div></div>
+    <button class="btn primary" data-giftsee>Ko'rish</button></div></div>`;
+}
+function giftSeen() { const g = H.gifts; if (g && g.received && g.received[0] && !READONLY) ls.set('ds_gift_seen', g.received[0].id); }
+let giftAll = false;
+function giftCards() {
+  const g = H.gifts, c = H.coins; if (!g || !g.catalog) return '';
+  const off = !g.on || READONLY || c.frozen;
+  const shop = g.catalog.map((s, i) => `<button class="stk${i >= 6 && !giftAll ? ' hidden' : ''}" style="--c:${esc(s.color)}" data-gift="${esc(s.key)}" ${off || c.balance < s.price ? 'disabled' : ''} aria-label="${esc(s.title)}, ${s.price} tanga"><span class="i" aria-hidden="true">${s.icon}</span><span class="t">${esc(s.title)}</span><span class="p">${s.price} 🪙</span></button>`).join('');
+  const wall = g.wall.map(w => `<div class="stk" style="--c:${esc(w.color)}"><span class="i" aria-hidden="true">${w.icon}</span><span class="t">${esc(w.title)}</span>${w.n > 1 ? `<span class="x">×${w.n}</span>` : ''}</div>`).join('');
+  const got = g.received.map(r => { const s = stkOf(r.sticker); return `<li style="align-items:flex-start"><span style="font-size:24px;line-height:1.2">${s.icon}</span><div style="flex:1;min-width:0"><b>${esc(r.from)}</b> <span class="small muted">· ${stTime(r.time)}</span>
+      <div class="small">${esc(s.title)}${r.message ? ` · «${esc(r.message)}»` : r.hidden ? ' · <span class="muted">xabar o\'qituvchi tomonidan yashirilgan</span>' : ''}</div></div></li>`; }).join('');
+  return `<div class="card"><h2>🎁 Stiker sovg'a qilish</h2>
+      <p class="small muted" style="margin:0 0 12px">Guruhdoshingizga stiker va bir qator tabrik yuboring. Bitta odamga kuniga 1 ta. Unga tanga o'tmaydi, sizning XP ingiz kamaymaydi.${c.frozen ? '<br><span style="color:var(--bad)">Qizil karta: tangalar muzlatilgan.</span>' : !g.on ? '<br><span style="color:var(--warn)">Stiker sovg\'alari hozir o\'chirilgan.</span>' : ''}</p>
+      <div class="stgrid">${shop}</div>${giftAll ? '' : `<button class="btn block" data-giftall style="margin-top:12px">Hamma stikerlar (${g.catalog.length})</button>`}</div>
+    <div class="card" id="gwall"><h2>Stikerlar devorim${g.got ? ` · ${g.got}` : ''}</h2>${wall ? `<div class="stgrid">${wall}</div>` : '<p class="muted" style="margin:0">Hozircha stiker yo\'q. Guruhdoshlaringizga yordam bering — stikerlar keladi!</p>'}
+      ${got ? `<h3 style="margin:16px 0 4px">Kimdan keldi</h3><ul class="list">${got}</ul>` : ''}</div>`;
+}
+function giftFeed() {
+  const g = H.gifts; if (!g || !g.feed || !g.feed.length) return '';
+  return `<div class="card"><h2>Guruhdagi sovg'alar</h2><ul class="list gfeed">${g.feed.map(f => { const s = stkOf(f.sticker); return `<li style="${f.me ? 'background:var(--accent-soft);border-radius:10px;padding-left:8px;padding-right:8px' : ''}"><span style="font-size:22px">${s.icon}</span><span style="flex:1;min-width:0"><b>${esc(shortName(f.from))}</b> → <b>${esc(shortName(f.to))}</b><div class="small muted">${esc(s.title)} · ${stTime(f.time)}</div></span></li>`; }).join('')}</ul></div>`;
+}
+function giftDialog(key) {
+  const g = H.gifts, s = stkOf(key);
+  const mates = (H.coins.board || []).filter(x => !x.me).map(x => x.name).sort((a, b) => a.localeCompare(b));
+  const done = new Set(g.today || []);
+  const el = document.createElement('div'); el.className = 'gsheet';
+  el.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-labelledby="gdt">
+    <div style="display:flex;align-items:center;gap:8px"><h2 id="gdt" style="margin:0;flex:1">Stiker sovg'a qilish</h2><button class="btn" id="gdx" aria-label="Yopish">✕</button></div>
+    <div class="stk" style="--c:${esc(s.color)};margin:14px auto 0;max-width:160px"><span class="i" aria-hidden="true">${s.icon}</span><span class="t">${esc(s.title)}</span><span class="p">${s.price} 🪙</span></div>
+    <label for="gto">Kimga</label>
+    <select id="gto"><option value="">Guruhdoshingizni tanlang</option>${mates.map(n => `<option value="${esc(n)}" ${done.has(n) ? 'disabled' : ''}>${esc(n)}${done.has(n) ? ' — bugun yuborilgan' : ''}</option>`).join('')}</select>
+    <label for="gmsg">Tabrik (ixtiyoriy, inglizcha)</label>
+    <input id="gmsg" maxlength="${g.max || 80}" placeholder="Thanks for helping me today!" autocomplete="off">
+    <p class="small muted" style="margin:6px 0 0">Xabarni faqat u va o'qituvchi ko'radi. Guruh lentasida faqat stiker ko'rinadi.</p>
+    <button class="btn primary block" id="gok" style="margin-top:16px" disabled>Sovg'a qilish · ${s.price} 🪙</button>
+    <button class="btn block" id="gno" style="margin-top:8px">Bekor qilish</button></div>`;
+  const close = () => el.remove();
+  el.addEventListener('click', e => { if (e.target === el) close(); });
+  document.body.appendChild(el);
+  const to = el.querySelector('#gto'), ok = el.querySelector('#gok');
+  to.onchange = () => { ok.disabled = !to.value; };
+  el.querySelector('#gdx').onclick = close; el.querySelector('#gno').onclick = close;
+  ok.onclick = async () => {
+    ok.disabled = true;
+    try {
+      const r = await api('stGiftSend', key, to.value, el.querySelector('#gmsg').value);
+      H.coins = r.coins; H.gifts = r.gifts; close();
+      $('#hchips').innerHTML = `<button class="hchip" data-go="coins" title="Tangalar">🪙 ${esc(H.coins.balance)}</button>`;
+      toast(`🎁 ${shortName(to.value)} ga yuborildi`); render();
+    } catch (e) { fail(e); ok.disabled = false; }
+  };
 }
 
 /* ===================== practice my mistakes (nothing goes to the gradebook) ===================== */
