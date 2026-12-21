@@ -571,7 +571,7 @@ function tQuizzes() {
     ${rv.due ? `<button class="btn primary block" id="pmgo0">🔁 Bugungi ${rv.due} ta savolni takrorlash</button>` : `<p class="small" style="margin:0;color:var(--good);font-weight:600">✓ Bugungi takrorlash tugadi.</p>`}</div>` : '')
     : wrong ? `<div class="card"><h2>Xatolarim ustida ishlash</h2><p class="small muted" style="margin:0 0 10px">Darsdagi quizlarda xato qilgan savollaringizni qayta ishlang. Baho qo'yilmaydi — faqat mashq.</p>
     <button class="btn primary block" id="pmgo0">🔁 ${wrong} ta savolni mashq qilish</button></div>` : '';
-  $('#view').innerHTML = `${quizBox()}${rvCard}<div class="card"><h2>Quiz natijalarim</h2>${r.length ? `<ul class="list">${r.map(x => `<li ${x.reviewable || x.missed ? `data-rv="${esc(x.quiz_id)}" style="cursor:pointer"` : ''}><div style="flex:1;min-width:0"><b>${esc(x.title)}</b><div class="small muted">${x.date ? esc(md(x.date)) + ' · ' : ''}${x.missed ? 'qatnashmagan' : x.total + ' tadan ' + x.right + ' ta to\'g\'ri'}${x.reviewable || x.missed ? ' · javoblarni ko\'rish uchun bosing' : ' · javoblar quiz yopilgach'}</div></div>
+  $('#view').innerHTML = `${quizBox()}${rvCard}<div class="card"><h2>Quiz natijalarim</h2>${r.length ? `<ul class="list">${r.map(x => `<li ${x.reviewable || (x.missed && !x.locked) ? `data-rv="${esc(x.quiz_id)}" style="cursor:pointer"` : ''}><div style="flex:1;min-width:0"><b>${esc(x.title)}</b><div class="small muted">${x.date ? esc(md(x.date)) + ' · ' : ''}${x.missed ? 'qatnashmagan' : x.total + ' tadan ' + x.right + ' ta to\'g\'ri'}${x.locked ? ' · javoblar dars qoplangach ochiladi' : x.reviewable || x.missed ? ' · javoblarni ko\'rish uchun bosing' : ' · javoblar quiz yopilgach'}</div></div>
     ${x.missed ? '<span class="pill gray">—</span>' : mk(x.score10)}</li>`).join('')}</ul>` : '<p class="muted" style="margin:0">Hozircha quiz yo\'q.</p>'}</div>`;
   if ($('#qgo')) $('#qgo').onclick = () => startQuiz(H.quiz.quiz_id);
   $$('[data-rv]').forEach(li => li.onclick = () => review(li.dataset.rv));
@@ -750,6 +750,7 @@ const UZS = [
   [/^This request was not found\.$/, "So'rov topilmadi."],
   [/^This card was not found\.$/, 'Karta topilmadi.'],
   [/^This bonus is not available for your group\.$/, 'Bu bonus guruhingiz uchun mavjud emas.'],
+  [/^You can see the answers after you make up this lesson\.$/, "To'g'ri javoblar shu darsni qoplaganingizdan keyin ochiladi."],
   [/^Choose one of your missed lessons\.$/, 'Qoldirilgan darslaringizdan birini tanlang.'],
   [/^This request is not yours\.$/, "Bu so'rov sizniki emas."],
   [/^This request cannot be cancelled now\.$/, "Bu so'rovni hozir bekor qilib bo'lmaydi."],
