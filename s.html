@@ -311,6 +311,33 @@ div.stk{cursor:default}
 .gsheet label{display:block;font-weight:700;margin:14px 0 6px}
 .gsheet select,.gsheet input{width:100%;box-sizing:border-box;padding:12px;font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
 .gfeed li{font-size:15px}
+/* 21.12.2026: group chat + peer feedback */
+nav.tabs button{position:relative}
+nav.tabs button .dot{position:absolute;top:6px;right:calc(50% - 18px);width:9px;height:9px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 2px var(--panel)}
+.chlist{display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow-y:auto;padding:4px 2px 8px;overscroll-behavior:contain}
+.msg{max-width:86%;align-self:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:8px 12px}
+.msg.mine{align-self:flex-end;background:var(--accent-soft);border-color:transparent;border-radius:14px 14px 4px 14px}
+.msg.tch{align-self:stretch;max-width:100%;background:var(--warn-soft);border-color:transparent;border-radius:12px}
+.msg.tome{border:2px solid var(--accent-2)}
+.msg .who{font-size:14px;font-weight:800;color:var(--muted);display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.msg .who .tm{font-weight:600;margin-left:auto;font-variant-numeric:tabular-nums}
+.msg .tx{margin-top:2px;overflow-wrap:anywhere}
+.msg .act{display:flex;justify-content:flex-end;margin-top:2px}
+.msg .act button{border:0;background:none;color:var(--muted);font:inherit;font-size:14px;padding:6px 8px;min-height:36px;cursor:pointer;border-radius:8px}
+.chday{align-self:center;font-size:14px;color:var(--muted);padding:2px 10px}
+.tpls{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.tpls::-webkit-scrollbar{display:none}
+.tpls button{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px;min-height:40px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
+.chform select,.chform textarea,.pf textarea{width:100%;box-sizing:border-box;padding:11px 12px;font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
+.chform textarea,.pf textarea{resize:vertical;min-height:72px;line-height:1.4}
+.chform textarea:focus,.pf textarea:focus,.chform select:focus{outline:none;border-color:var(--accent-2)}
+.cnt{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;margin:4px 0 0}
+.cnt.over{color:var(--bad);font-weight:800}
+.chnote{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 12px;font-weight:700;margin-bottom:10px}
+.pf label{display:block;font-weight:800;margin:14px 0 6px}
+.pfwork{background:var(--soft);border-left:4px solid var(--accent-2);border-radius:8px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow:auto}
+.pfgot{padding:10px 0;border-bottom:1px solid var(--line)} .pfgot:last-child{border-bottom:0}
+@media (min-width:900px){.tpls{flex-wrap:wrap;overflow:visible}nav.tabs button .dot{top:50%;right:14px;transform:translateY(-50%)}}
 </style>
 <script>
 /* Light/dark toggle (03.12.2026): the choice is kept on this device; without a choice the page follows the phone (or Telegram). */
@@ -438,10 +465,11 @@ function noAccess() {
 
 const TABS = [['home', 'Asosiy', '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'], ['marks', 'Baholar', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
   ['lessons', 'Darslar', '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/>'], ['quizzes', 'Quizlar', '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>'],
-  ['coins', 'Tangalar', '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>']];
+  ['coins', 'Tangalar', '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'],
+  ['chat', 'Suhbat', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>']];
 let H = null, tab = 'home', pingT = null;
 function buildTabs() {
-  $('#tabs .in').innerHTML = TABS.map(t => `<button data-t="${t[0]}" class="${t[0] === tab ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}</button>`).join('');
+  $('#tabs .in').innerHTML = TABS.map(t => `<button data-t="${t[0]}" class="${t[0] === tab ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}${t[0] === 'chat' && chatNew() ? '<span class="dot" aria-label="yangi"></span>' : ''}</button>`).join('');
   $$('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; buildTabs(); render(); window.scrollTo(0, 0); });
   $('#tabs').classList.remove('hidden');
 }
@@ -470,7 +498,7 @@ async function load(quiet) {
 }
 const isAbs = v => { v = String(v == null ? '' : v).trim().toLowerCase(); return v === 'nb' || (v !== '' && Number(v.replace(',', '.')) === 0); };
 function mk(raw) { const v = String(raw); const n = +v.replace(',', '.'); return isAbs(v) ? '<span class="mk nb">kelmagan</span>' : `<span class="mk ${isFinite(n) && n < 6 ? 'low' : ''}">${esc(v || '—')}</span>`; }
-function render() { $('#view').dataset.tab = tab; ({ home: tHome, marks: tMarks, lessons: tLessons, quizzes: tQuizzes, coins: tCoins })[tab](); bindCoinBtns(); $$('[data-join]').forEach(b => b.onclick = joinLive); }
+function render() { if (tab !== 'chat') chatStop(); $('#view').dataset.tab = tab; ({ home: tHome, marks: tMarks, lessons: tLessons, quizzes: tQuizzes, coins: tCoins, chat: tChat })[tab](); bindCoinBtns(); $$('[data-join]').forEach(b => b.onclick = joinLive); }
 
 function liveCard() {
   return H && H.live ? `<div class="card livecard"><div class="small" style="color:#fde68a;font-weight:800">● LIVE O'YIN BOSHLANDI</div><div class="t" style="color:#fff;font-size:20px;font-weight:800;margin:4px 0">${esc(H.live.title)}</div>
@@ -495,7 +523,7 @@ function tHome() {
   const dl = H.deadlines.slice(0, 4).map(d => `<li><div style="flex:1;min-width:0"><b>${esc(d.title)}</b><div class="small muted">${esc(md(d.due_date))} · ${esc(d.type)}${d.notes ? ' · ' + esc(d.notes) : ''}</div></div>
     ${d.days < 0 ? '<span class="pill gray">o\'tdi</span>' : d.days === 0 ? '<span class="pill bad">bugun</span>' : d.days <= 3 ? `<span class="pill warn">${d.days} kun qoldi</span>` : `<span class="pill">${d.days} kun qoldi</span>`}</li>`).join('');
   const hw = H.lessons.filter(l => l.homework).slice(-1)[0];
-  $('#view').innerHTML = `<div class="hgrid"><div class="ha">${personalBox()}${quizBox()}${reviewMini()}</div><div class="hs">${giftMini()}${coinMini()}${top5()}</div><div class="hb">
+  $('#view').innerHTML = `<div class="hgrid"><div class="ha">${personalBox()}${quizBox()}${reviewMini()}</div><div class="hs">${chatMini()}${giftMini()}${coinMini()}${top5()}</div><div class="hb">
     <div class="card"><div class="stats">
       <div class="stat"><b>${H.avg == null ? '—' : H.avg}</b><span>o'rtacha bahoingiz</span></div>
       <div class="stat"><b>${H.rank ? ord(H.rank) : '—'}</b><span>${H.rank ? 'guruhda ' + H.ranked + ' kishidan' : 'guruhdagi o\'rin'}</span></div>
@@ -646,6 +674,38 @@ const UZS = [
   [/^(.*) \(undone, was -?\d+\)$/, (m, a) => uzS(a) + ' (bekor qilindi)'],
   [/^Red card: coins are frozen\.$/, 'Qizil karta: tangalar muzlatilgan.'],
   [/^Gift: (.*) → (.*)$/, (m, a, b) => `Stiker sovg'a: ${a} → ${b}`],
+  [/^Peer feedback: (.*)$/, (m, a) => 'Guruhdoshga fikr: ' + a],
+  [/^Good thing: (.*)$/, (m, a) => 'Yaxshi tomon: ' + uzS(a)],
+  [/^Tip: (.*)$/, (m, a) => 'Maslahat: ' + uzS(a)],
+  [/^Write a message first\.$/, 'Avval xabar yozing.'],
+  [/^Write at least (\d+) words\.$/, (m, a) => `Kamida ${a} ta so'z yozing.`],
+  [/^Too long: at most (\d+) characters\.$/, (m, a) => `Juda uzun: ko'pi bilan ${a} ta belgi.`],
+  [/^Too long: at most (\d+) words \(now (\d+)\)\.$/, (m, a, b) => `Juda uzun: ko'pi bilan ${a} ta so'z (hozir ${b}).`],
+  [/^Too long: at most (\d+) sentences\.$/, (m, a) => `Juda uzun: ko'pi bilan ${a} ta gap.`],
+  [/^Links are not allowed here\.$/, "Havola yuborib bo'lmaydi."],
+  [/^Phone numbers are not allowed here\.$/, "Telefon raqam yozib bo'lmaydi."],
+  [/^Please write real words\.$/, "Iltimos, haqiqiy so'zlar bilan yozing."],
+  [/^Please keep it polite\. This message was not sent\.$/, "Iltimos, odobli yozing. Xabar yuborilmadi (o'qituvchi ko'radi)."],
+  [/^Please write in English\.$/, 'Iltimos, inglizcha yozing.'],
+  [/^The group chat is off now\.$/, "Guruh suhbati hozir o'chirilgan."],
+  [/^The chat is closed while a quiz is open\.$/, 'Quiz ochiq: suhbat vaqtincha yopiq.'],
+  [/^Your teacher has paused your chat for now\.$/, "O'qituvchi suhbatingizni vaqtincha to'xtatgan."],
+  [/^Choose a groupmate, not yourself\.$/, "O'zingizga emas, guruhdoshingizga yozing."],
+  [/^Please wait a few seconds before the next message\.$/, 'Keyingi xabardan oldin bir necha soniya kuting.'],
+  [/^You have sent (\d+) messages today\. Write again tomorrow\.$/, (m, a) => `Bugun ${a} ta xabar yubordingiz. Ertaga yana yozasiz.`],
+  [/^You have already sent this message today\.$/, 'Bu xabarni bugun yuborgansiz.'],
+  [/^This message was not found\.$/, 'Xabar topilmadi.'],
+  [/^You cannot report your own message\.$/, "O'z xabaringiz ustidan shikoyat qilib bo'lmaydi."],
+  [/^This task was not found\.$/, 'Topshiriq topilmadi.'],
+  [/^This task is closed\.$/, 'Topshiriq yopilgan.'],
+  [/^This task has no writing to send\.$/, "Bu topshiriqda yozma ish yo'q."],
+  [/^A classmate is already reading your text\. It cannot be changed now\.$/, "Matningizni guruhdoshingiz o'qiyapti, endi o'zgartirib bo'lmaydi."],
+  [/^You have given all (\d+) feedbacks for this task\. Thank you!$/, (m, a) => `Bu topshiriq bo'yicha ${a} ta fikrning hammasini yozdingiz. Rahmat!`],
+  [/^Send your own text first\.$/, 'Avval o\'z matningizni yuboring.'],
+  [/^No new classmate texts yet\. Try again a little later\.$/, "Hozircha guruhdoshlardan yangi matn yo'q. Birozdan keyin qayta urinib ko'ring."],
+  [/^There is nobody else to give feedback to\.$/, 'Fikr yozadigan boshqa guruhdosh qolmadi.'],
+  [/^Write two different sentences: one good thing and one tip\.$/, "Ikki xil gap yozing: bitta yaxshi tomon va bitta maslahat."],
+  [/^Finish the sentence with your own words\.$/, "Gapni o'z so'zlaringiz bilan tugating."],
   [/^This sticker was not found\.$/, 'Stiker topilmadi.'],
   [/^You cannot give a sticker to yourself\.$/, "O'zingizga stiker sovg'a qilib bo'lmaydi."],
   [/^Sticker gifts are off now\.$/, "Stiker sovg'alari hozir o'chirilgan."],
@@ -863,6 +923,135 @@ function giftDialog(key) {
       toast(`🎁 ${shortName(to.value)} ga yuborildi`); render();
     } catch (e) { fail(e); ok.disabled = false; }
   };
+}
+
+/* ===================== group chat + peer feedback (21.12.2026) =====================
+   Short English messages to the group or to one groupmate: ready templates + own text, 1–3 sentences.
+   No coins for writing. Closed while a quiz is open. Peer feedback tasks: one good thing + one tip (+1 coin). */
+let CH = null, chT = null, chBusy = false;
+const CH_LOCK = { off: "Guruh suhbati hozir o'chirilgan.", quiz: "Quiz ochiq: suhbat va fikr yozish vaqtincha yopiq. Quiz tugagach ochiladi.", live: "Live o'yin ketyapti: suhbat vaqtincha yopiq." };
+const chWords = s => String(s || '').trim().split(/\s+/).filter(w => /[A-Za-z0-9]/.test(w)).length;
+const chSents = s => (String(s || '').match(/[^.!?]+[.!?]*/g) || []).filter(x => /[A-Za-z0-9]/.test(x)).length;
+function chatNew() {
+  const c = H && H.chat; if (!c || READONLY) return false;
+  return (c.last && !c.lastMine && c.last > (ls.get('ds_chat_seen') || '')) || c.peerTodo > 0;
+}
+function chatMini() {
+  const c = H && H.chat; if (!c || READONLY) return '';
+  const toMe = c.toMe && c.toMe > (ls.get('ds_chat_seen') || '');
+  if (!toMe && !c.peerTodo) return '';
+  return `<div class="card"><div class="row" style="display:flex;align-items:center;gap:12px"><span style="font-size:30px;line-height:1" aria-hidden="true">${c.peerTodo ? '📝' : '💬'}</span>
+    <div style="flex:1;min-width:0"><b>${c.peerTodo ? 'Guruhdoshlaringizga fikr yozing' : esc(shortName(c.toMeFrom)) + ' sizga yozdi'}</b><div class="small muted">${c.peerTodo ? "1 yaxshi tomon + 1 maslahat · har biri +1 🪙" : 'Guruh suhbatida'}</div></div>
+    <button class="btn primary" data-go="chat">Ochish</button></div></div>`;
+}
+function chatStop() { clearInterval(chT); chT = null; }
+function chatSeen() {
+  if (READONLY || !CH) return;
+  const last = (CH.msgs[CH.msgs.length - 1] || {}).id || '';
+  if (last && last > (ls.get('ds_chat_seen') || '')) ls.set('ds_chat_seen', last);
+  if (H && H.chat) { H.chat.lastMine = true; H.chat.peerTodo = (CH.peer || []).filter(p => p.open && p.done < p.per).length; }
+}
+async function tChat(quiet) {
+  if (READONLY) { $('#view').innerHTML = `<div class="card"><h2>Suhbat</h2><p class="muted" style="margin:0">O'qituvchi ko'rinishida guruh suhbati ochilmaydi. Hamma xabarlar o'qituvchi saytida: <b>Suhbat</b> sahifasi.</p></div>`; return; }
+  if (!CH) $('#view').innerHTML = '<div class="card loading">Yuklanmoqda…</div>'; else drawChat();
+  try { CH = await api('stChat'); if (tab === 'chat') drawChat(); } catch (e) { if (!quiet) fail(e); if (!CH) $('#view').innerHTML = `<div class="card"><p>Yuklab bo'lmadi.</p><button class="btn primary" data-go="chat">Qayta urinish</button></div>`, bindCoinBtns(); }
+  chatStop();
+  chT = setInterval(async () => {
+    if (tab !== 'chat' || document.hidden || chBusy || Q) return;
+    try { const p = await api('stPing'); if (p && p.chat && CH && p.chat !== CH.stamp && tab === 'chat' && !chBusy) { CH = await api('stChat'); drawChat(); } } catch (e) {}
+  }, 20000);
+}
+function chTime(t) {
+  const d = String(t || ''), today = new Date().toISOString().slice(0, 10);
+  return d.slice(0, 10) === today ? d.slice(11, 16) : md(d.slice(8, 10) + '.' + d.slice(5, 7)) + ' ' + d.slice(11, 16);
+}
+function drawChat() {
+  const c = CH; if (!c) return;
+  // keep what the student is typing across redraws
+  const keep = {}; $$('#view textarea, #view select').forEach(el => { if (el.id) keep[el.id] = el.value; });
+  const lockTxt = c.muted ? "O'qituvchi suhbatingizni vaqtincha to'xtatgan." : CH_LOCK[c.lock] || '';
+  const closed = !!lockTxt;
+  const peerHtml = (c.peer || []).map(p => peerCard(p, closed)).join('');
+  const msgs = c.msgs.map(m => {
+    const who = m.teacher ? '👩‍🏫 ' + esc(m.from) : m.mine ? 'Siz' : esc(shortName(m.from));
+    return `<div class="msg${m.mine ? ' mine' : ''}${m.teacher ? ' tch' : ''}${m.toMe ? ' tome' : ''}"><div class="who"><span>${who}${m.to ? ' → ' + (m.toMe ? 'sizga' : esc(shortName(m.to))) : ''}</span><span class="tm">${esc(chTime(m.time))}</span></div>
+      <div class="tx">${esc(m.text)}</div>${m.teacher ? '' : `<div class="act">${m.mine ? `<button data-chdel="${esc(m.id)}">O'chirish</button>` : m.reported ? '<button disabled>⚑ shikoyat yuborilgan</button>' : `<button data-chrep="${esc(m.id)}" aria-label="Shikoyat qilish">⚑ Shikoyat</button>`}</div>`}</div>`;
+  }).join('');
+  const L = c.limits;
+  $('#view').innerHTML = `${peerHtml}
+    <div class="card"><h2>💬 Guruh suhbati</h2>
+      ${lockTxt ? `<div class="chnote">${esc(lockTxt)}</div>` : ''}
+      <div class="chlist" id="chlist" aria-live="polite">${msgs || '<p class="muted" style="margin:8px 0">Hali xabar yo\'q. Birinchi bo\'lib yozing!</p>'}</div>
+      <div class="chform" style="margin-top:10px;border-top:1px solid var(--line);padding-top:12px">
+        <label for="chto" class="small muted" style="display:block;margin-bottom:6px">Kimga</label>
+        <select id="chto" ${closed ? 'disabled' : ''}><option value="">Hammaga (guruhga)</option>${c.mates.slice().sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select>
+        <div class="small muted" style="margin:12px 0 6px">Tayyor xabarlar</div>
+        <div class="tpls">${c.templates.map((t, i) => `<button data-tpl="${i}" ${closed ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>
+        <label for="chtx" class="small muted" style="display:block;margin-bottom:6px">Yoki o'zingiz yozing (inglizcha)</label>
+        <textarea id="chtx" rows="2" maxlength="${L.chars}" placeholder="Write 1–3 sentences in English…" ${closed ? 'disabled' : ''}></textarea>
+        <div class="cnt" id="chcnt"></div>
+        <button class="btn primary block" id="chsend" style="margin-top:10px" ${closed ? 'disabled' : ''}>Yuborish</button>
+        <p class="small muted" style="margin:10px 0 0">Faqat inglizcha, 1–${L.sentences} gap (ko'pi bilan ${L.words} so'z). Yozish uchun tanga ketmaydi. Kuniga ${L.perDay} ta xabar. Hamma xabarlarni o'qituvchi ko'radi; nojo'ya xabarni ⚑ bilan belgilang.</p>
+      </div></div>`;
+  Object.keys(keep).forEach(id => { const el = $('#' + id); if (el && !el.disabled) el.value = keep[id]; });
+  const list = $('#chlist'); if (list) list.scrollTop = list.scrollHeight;
+  const tx = $('#chtx'), cnt = $('#chcnt'), send = $('#chsend');
+  const upd = () => { const w = chWords(tx.value), s = chSents(tx.value), over = w > L.words || s > L.sentences;
+    cnt.textContent = `${w} / ${L.words} so'z · ${s} / ${L.sentences} gap · bugun yana ${L.left} ta xabar`; cnt.classList.toggle('over', over); send.disabled = closed || !w || over || !L.left; };
+  if (tx) { tx.oninput = upd; upd(); }
+  $$('[data-tpl]').forEach(b => b.onclick = () => { tx.value = c.templates[+b.dataset.tpl]; upd(); tx.focus(); });
+  if (send) send.onclick = async () => {
+    send.disabled = true; chBusy = true;
+    try { CH = await api('stChatSend', $('#chto').value, tx.value); tx.value = ''; $('#chto').value = ''; drawChat(); toast('Yuborildi ✓'); }
+    catch (e) { fail(e); upd(); } finally { chBusy = false; }
+  };
+  $$('[data-chdel]').forEach(b => b.onclick = async () => { if (!confirm("Bu xabaringiz o'chirilsinmi?")) return; b.disabled = true; try { CH = await api('stChatDelete', b.dataset.chdel); drawChat(); } catch (e) { fail(e); b.disabled = false; } });
+  $$('[data-chrep]').forEach(b => b.onclick = async () => { if (!confirm("Bu xabar nojo'ya deb o'qituvchiga bildirilsinmi?\n2 kishi belgilasa, xabar o'qituvchi ko'rguncha yashiriladi.")) return; b.disabled = true; try { CH = await api('stChatReport', b.dataset.chrep); drawChat(); toast("O'qituvchiga bildirildi"); } catch (e) { fail(e); b.disabled = false; } });
+  bindPeer(c, closed);
+  chatSeen();
+  const tb = $('#tabs [data-t="chat"] .dot'); if (tb && !chatNew()) tb.remove();
+}
+function peerCard(p, closed) {
+  const L = CH.limits, speak = p.kind === 'speaking';
+  const due = p.due ? md(p.due.slice(8, 10) + '.' + p.due.slice(5, 7)) + ' ' + p.due.slice(11, 16) : '';
+  const got = p.received.length ? `<h3 style="margin:16px 0 4px">Sizga yozilgan fikrlar (${p.received.length})</h3>` + p.received.map(r => `<div class="pfgot"><div>👍 ${esc(r.good)}</div><div style="margin-top:4px">💡 ${esc(r.tip)}</div></div>`).join('') : '';
+  if (!p.open) return got ? `<div class="card"><h2>📝 ${esc(p.title)}</h2><p class="small muted" style="margin:0">Topshiriq yopilgan · siz ${p.done} ta fikr yozdingiz</p>${got}</div>` : '';
+  let body = '';
+  if (!speak && p.myWork == null) {
+    body = `<div class="pf"><label for="pw_${esc(p.id)}">1-qadam. Yozma ishingizni shu yerga qo'ying</label>
+      <textarea id="pw_${esc(p.id)}" rows="6" placeholder="Paste your writing here (${L.workMin}–${L.workMax} words)"></textarea><div class="cnt" data-wc="${esc(p.id)}"></div>
+      <button class="btn primary block" data-pwork="${esc(p.id)}" style="margin-top:10px" ${closed ? 'disabled' : ''}>Matnni yuborish</button>
+      <p class="small muted" style="margin:8px 0 0">Matningizni guruhdoshlaringiz ismingizni ko'rmasdan o'qiydi. Keyin siz ham ${p.per} ta guruhdoshingiz matniga fikr yozasiz.</p></div>`;
+  } else if (p.current) {
+    const st = CH.starters;
+    body = `<div class="pf">${speak ? `<p style="margin:0">Guruhdoshingiz: <b>${esc(p.current.to)}</b>. U bugun darsda qanday gapirdi?</p>` : `<div class="small muted" style="margin-bottom:6px">Guruhdoshingiz matni (ism yashirin)</div><div class="pfwork">${esc(p.current.text)}</div>`}
+      <label for="pg_${esc(p.current.id)}">👍 Bitta yaxshi tomoni</label>
+      <div class="tpls">${st.good.map((x, i) => `<button data-st="g|${i}|${esc(p.current.id)}">${esc(x)}</button>`).join('')}</div>
+      <textarea id="pg_${esc(p.current.id)}" rows="2" placeholder="One good thing (1–2 sentences)"></textarea><div class="cnt" data-pc="pg_${esc(p.current.id)}"></div>
+      <label for="pt_${esc(p.current.id)}">💡 Bitta maslahat</label>
+      <div class="tpls">${st.tip.map((x, i) => `<button data-st="t|${i}|${esc(p.current.id)}">${esc(x)}</button>`).join('')}</div>
+      <textarea id="pt_${esc(p.current.id)}" rows="2" placeholder="One tip (1–2 sentences)"></textarea><div class="cnt" data-pc="pt_${esc(p.current.id)}"></div>
+      <button class="btn primary block" data-psend="${esc(p.current.id)}" style="margin-top:12px" ${closed ? 'disabled' : ''}>Yuborish${L.peerCoin ? ' · +' + L.peerCoin + ' 🪙' : ''}</button>
+      <button class="btn block" data-pskip="${esc(p.current.id)}" style="margin-top:8px" ${closed ? 'disabled' : ''}>${speak ? "U darsda yo'q edi — boshqasi" : 'Boshqa matn'}</button></div>`;
+  } else if (p.done < p.per) {
+    body = `<button class="btn primary block" data-pnext="${esc(p.id)}" ${closed ? 'disabled' : ''}>${speak ? 'Kimga fikr yozaman?' : 'Guruhdoshning matnini ochish'}</button>`;
+  } else body = `<p style="margin:0;color:var(--good);font-weight:800">✓ ${p.per} ta fikrning hammasi yozildi. Rahmat!</p>`;
+  return `<div class="card"><h2>📝 ${esc(p.title)}</h2>
+    <p class="small muted" style="margin:0 0 10px">${speak ? 'Speaking' : 'Writing'} · ${p.per} ta guruhdoshga "1 yaxshi tomon + 1 maslahat" · yozildi: <b>${p.done} / ${p.per}</b>${due ? ' · muddat: ' + esc(due) : ''}</p>
+    ${p.prompt ? `<p style="margin:0 0 10px">${esc(p.prompt)}</p>` : ''}${body}
+    ${!speak && p.myWork != null ? `<details style="margin-top:12px"><summary class="small" style="cursor:pointer;font-weight:700">Mening matnim</summary><div class="pfwork" style="margin-top:6px">${esc(p.myWork)}</div></details>` : ''}${got}</div>`;
+}
+function bindPeer(c, closed) {
+  const L = c.limits;
+  $$('[data-wc]').forEach(el => { const ta = $('#pw_' + el.dataset.wc); const u = () => { const w = chWords(ta.value); el.textContent = `${w} so'z (${L.workMin}–${L.workMax})`; el.classList.toggle('over', w > L.workMax); }; ta.oninput = u; u(); });
+  $$('[data-pc]').forEach(el => { const ta = $('#' + el.dataset.pc); const u = () => { const w = chWords(ta.value), s = chSents(ta.value); el.textContent = `${w} / ${L.peerMax} so'z · ${s} / 2 gap`; el.classList.toggle('over', w > L.peerMax || s > 2); }; ta.oninput = u; u(); });
+  $$('[data-st]').forEach(b => b.onclick = () => { const [k, i, id] = b.dataset.st.split('|'); const ta = $('#' + (k === 'g' ? 'pg_' : 'pt_') + id); ta.value = c.starters[k === 'g' ? 'good' : 'tip'][+i].replace(/…$/, ' '); ta.focus(); ta.dispatchEvent(new Event('input')); });
+  const run = async (b, fn, msg) => { b.disabled = true; chBusy = true; try { CH = await fn(); drawChat(); if (msg) toast(msg); } catch (e) { fail(e); b.disabled = false; } finally { chBusy = false; } };
+  $$('[data-pwork]').forEach(b => b.onclick = () => run(b, () => api('stPeerWork', b.dataset.pwork, $('#pw_' + b.dataset.pwork).value), 'Matn yuborildi ✓'));
+  $$('[data-pnext]').forEach(b => b.onclick = () => run(b, () => api('stPeerNext', b.dataset.pnext)));
+  $$('[data-pskip]').forEach(b => b.onclick = () => run(b, () => api('stPeerSkip', b.dataset.pskip)));
+  $$('[data-psend]').forEach(b => b.onclick = () => { const id = b.dataset.psend;
+    run(b, () => api('stPeerSend', id, $('#pg_' + id).value, $('#pt_' + id).value), `Fikr yuborildi ✓${L.peerCoin ? ' +' + L.peerCoin + ' 🪙' : ''}`); });
 }
 
 /* ===================== practice my mistakes (nothing goes to the gradebook) ===================== */
