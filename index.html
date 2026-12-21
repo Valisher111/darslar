@@ -603,14 +603,15 @@ const ICONS = {
   deadlines: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
   groups: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',
   quizzes: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   coins: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
 };
 const PAGES = [
   ['today', 'Bugun'], ['grades', 'Baholar'], ['lessons', 'Dars rejasi'], ['students', 'Talabalar'],
-  ['deadlines', 'Muddatlar va PW'], ['quizzes', 'Quizlar'], ['coins', 'Tangalar'], ['groups', 'Guruhlar'], ['settings', 'Sozlamalar']
+  ['deadlines', 'Muddatlar va PW'], ['quizzes', 'Quizlar'], ['coins', 'Tangalar'], ['chat', 'Suhbat'], ['groups', 'Guruhlar'], ['settings', 'Sozlamalar']
 ];
-const GROUP_PAGES = ['grades', 'lessons', 'students', 'deadlines', 'quizzes', 'coins'];
+const GROUP_PAGES = ['grades', 'lessons', 'students', 'deadlines', 'quizzes', 'coins', 'chat'];
 
 /* ===================== helpers ===================== */
 const $ = (q, el) => (el || document).querySelector(q);
@@ -830,7 +831,7 @@ function route() {
   view().classList.toggle('full', S.page === 'students');   // Students: the whole page width
   renderChips();
   ({ today: pageToday, grades: pageGrades, lessons: pageLessons, students: pageStudents,
-     deadlines: pageDeadlines, quizzes: pageQuizzes, coins: () => pageCoins(), groups: pageGroups, settings: pageSettings })[S.page]();
+     deadlines: pageDeadlines, quizzes: pageQuizzes, coins: () => pageCoins(), chat: () => pageChat(), groups: pageGroups, settings: pageSettings })[S.page]();
 }
 function renderChips() {
   const show = GROUP_PAGES.includes(S.page);
@@ -2932,6 +2933,89 @@ async function pageCoins(c) {
     $('#t5').onclick = () => top5Dialog(S.group);
     $('#cguide').onclick = () => showCoinGuide(c);
   } catch (e) { fail(e); view().innerHTML = '<div class="card empty">Yuklanmadi. Internetni tekshirib, sahifani yangilang.</div>'; }
+}
+
+/* ===================== group chat + peer feedback (21.12.2026) =====================
+   Everything students write (blocked attempts too), reports, hide / keep, pause one student, chat on/off,
+   write as the teacher; peer feedback tasks (writing / speaking): create, see progress, read, close. */
+const CH_ST = { ok: '', reported: 'warn', hidden: 'bad', deleted: 'gray', blocked: 'bad' };
+const CH_SL = { reported: 'shikoyat bor', hidden: 'yashirilgan', deleted: "talaba o'chirgan", blocked: "bloklangan (yomon so'z)" };
+async function pageChat(c) {
+  if (!c) loading();
+  try {
+    const my = S.navId; if (!c) c = await api('chat', S.group); if (my !== S.navId) return;
+    const busy = async (b, fn) => { b.disabled = true; try { await fn(); } catch (e) { fail(e); b.disabled = false; } };
+    const lockTxt = { quiz: 'Hozir quiz ochiq: talabalar uchun suhbat vaqtincha yopiq.', live: "Live o'yin ketyapti: suhbat yopiq." }[c.lock] || '';
+    const rep = c.messages.filter(m => m.status === 'reported' || m.status === 'hidden' && /reports/.test(m.note || ''));
+    const row = m => `<div class="up" style="align-items:flex-start"><div style="flex:1;min-width:0">
+        <div class="small"><b>${m.teacher ? "👩‍🏫 O'qituvchi" : esc(m.from)}</b>${m.to ? ' → <b>' + esc(m.to) + '</b>' : ''} <span class="muted">· ${esc(m.time.slice(5, 16))}</span>
+          ${CH_SL[m.status] ? ` <span class="pill ${CH_ST[m.status]}">${CH_SL[m.status]}</span>` : ''}${m.reports.length ? ` <span class="pill warn" title="${esc(m.reports.join(', '))}">⚑ ${m.reports.length}</span>` : ''}</div>
+        <div style="${m.status === 'deleted' || m.status === 'hidden' ? 'text-decoration:line-through;opacity:.7' : ''}">${esc(m.text)}</div>
+        ${m.reports.length ? `<div class="small muted">Shikoyat qilgan: ${esc(m.reports.join(', '))}</div>` : ''}</div>
+      ${m.teacher || m.status === 'deleted' ? '' : m.status === 'hidden' || m.status === 'blocked' ? (m.status === 'hidden' ? `<button class="btn sm" data-chshow="${esc(m.id)}">Qaytarish</button>` : '') : `<button class="btn sm" data-chhide="${esc(m.id)}">Yashirish</button>${m.status === 'reported' ? `<button class="btn sm" data-chshow="${esc(m.id)}">Qoldirish</button>` : ''}`}</div>`;
+    const rounds = c.rounds.map(r => `<div class="up"><div style="flex:1;min-width:0"><b>${esc(r.title)}</b> <span class="pill ${r.open ? '' : 'gray'}">${r.open ? 'ochiq' : 'yopiq'}</span>
+        <div class="small muted">${r.kind === 'speaking' ? 'Speaking' : 'Writing'} · ${r.per} ta fikr · muddat ${esc(r.due.slice(5))}${r.kind === 'writing' ? ` · matn: ${r.works}/${r.students}` : ''} · fikr yozganlar: ${r.givers}/${r.students} · jami fikr: ${r.done}</div></div>
+        <button class="btn sm" data-pview="${esc(r.id)}">Ko'rish</button><button class="btn sm" data-pclose="${esc(r.id)}" data-re="${r.open ? 0 : 1}">${r.open ? 'Yopish' : 'Qayta ochish'}</button></div>`).join('') || '<div class="empty">Hali topshiriq yo\'q.</div>';
+    view().innerHTML = `
+      ${rep.length ? `<div class="card" style="border:2px solid var(--warn,#e6a700)"><h2>⚑ Shikoyatlar (${rep.length})</h2>${rep.map(row).join('')}<div class="small muted" style="margin-top:6px">2 ta talaba belgilagan xabar o'zi yashiriladi. "Qoldirish" — xabar qaytadi, "Yashirish" — talabalar ko'rmaydi.</div></div>` : ''}
+      <div class="grid g2">
+        <div>
+          <div class="card"><div class="row"><h2 style="flex:1">💬 Guruh suhbati</h2><button class="btn sm ${c.on ? '' : 'primary'}" id="chon">${c.on ? "O'chirish" : 'Yoqish'}</button></div>
+            <p class="small muted" style="margin:0 0 8px">${c.on ? 'Yoqilgan' : "O'chirilgan"} · bugun ${c.today} ta xabar, ${c.writers} ta talaba yozdi. Qoidalar: faqat inglizcha, 1–${c.limits.sentences} gap (${c.limits.words} so'zgacha), kuniga ${c.limits.perDay} ta, havola va telefon raqam yo'q, yomon so'zlar bloklanadi. Yozish tekin. Quiz va Live paytida yopiq.</p>
+            ${lockTxt ? `<p class="small" style="color:var(--warn);font-weight:700;margin:0 0 8px">${lockTxt}</p>` : ''}
+            <div class="row" style="gap:8px;margin-bottom:8px"><input type="text" id="chsay" maxlength="600" placeholder="Guruhga o'qituvchi sifatida yozish…" style="flex:1;min-width:200px"><button class="btn primary" id="chsayok">Yuborish</button></div>
+            <div style="max-height:70vh;overflow:auto">${c.messages.map(row).join('') || '<div class="empty">Hali xabar yo\'q.</div>'}</div></div>
+        </div>
+        <div>
+          <div class="card"><div class="row"><h2 style="flex:1">📝 Peer feedback</h2><button class="btn sm primary" id="pnew">+ Yangi topshiriq</button></div>
+            <p class="small muted" style="margin:0 0 8px">Writing yoki speakingdan keyin har talaba ${'2'} ta guruhdoshiga "1 yaxshi tomon + 1 maslahat" yozadi (har biri +1 🪙). Writing'da talaba avval o'z matnini qo'yadi; matnlar ismsiz ko'rinadi. Fikr kimdan kelgani talabaga ko'rinmaydi, sizga ko'rinadi.</p>
+            ${rounds}</div>
+          <div class="card"><h2>Suhbati to'xtatilgan talabalar</h2>
+            ${c.muted.length ? c.muted.map(n => `<div class="up"><span style="flex:1">${esc(n)}</span><button class="btn sm" data-unmute="${esc(n)}">Qaytarish</button></div>`).join('') : '<div class="small muted">Yo\'q.</div>'}
+            <div class="row" style="gap:8px;margin-top:10px"><select id="chmute" style="flex:1;min-width:180px"><option value="">Talabani tanlang…</option>${c.students.filter(n => !c.muted.includes(n)).map(n => `<option>${esc(n)}</option>`).join('')}</select><button class="btn" id="chmuteok">To'xtatish</button></div>
+            <div class="small muted" style="margin-top:6px">To'xtatilgan talaba suhbatni o'qiydi, lekin yoza olmaydi.</div></div>
+        </div>
+      </div>`;
+    $('#chon').onclick = e => busy(e.target, async () => pageChat(await api('chatSet', S.group, !c.on)));
+    $('#chsayok').onclick = e => { const v = $('#chsay').value.trim(); if (v) busy(e.target, async () => { pageChat(await api('chatSay', S.group, v)); toast('Yuborildi'); }); };
+    $$('[data-chhide]').forEach(b => b.onclick = () => busy(b, async () => pageChat(await api('chatHide', b.dataset.chhide, true))));
+    $$('[data-chshow]').forEach(b => b.onclick = () => busy(b, async () => pageChat(await api('chatHide', b.dataset.chshow, false))));
+    $$('[data-unmute]').forEach(b => b.onclick = () => busy(b, async () => pageChat(await api('chatMute', S.group, b.dataset.unmute, false))));
+    $('#chmuteok').onclick = e => { const n = $('#chmute').value; if (n) busy(e.target, async () => pageChat(await api('chatMute', S.group, n, true))); };
+    $$('[data-pclose]').forEach(b => b.onclick = () => busy(b, async () => pageChat(await api('peerClose', b.dataset.pclose, b.dataset.re === '1'))));
+    $$('[data-pview]').forEach(b => b.onclick = () => peerView(b.dataset.pview));
+    $('#pnew').onclick = () => peerNew();
+  } catch (e) { fail(e); view().innerHTML = '<div class="card empty">Yuklanmadi. Internetni tekshirib, sahifani yangilang.</div>'; }
+}
+function peerNew() {
+  const d = new Date(), p2 = n => String(n).padStart(2, '0'), today = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+  modal(`<h3>Yangi peer feedback · ${esc(S.group)}</h3>
+    <label class="small">Nomi (talabalar ko'radi)</label><input type="text" id="pft" maxlength="80" placeholder="Unit 28 · Opinion paragraph">
+    <label class="small" style="display:block;margin-top:10px">Turi</label><select id="pfk"><option value="writing">Writing — talaba matnini qo'yadi, guruhdoshlar ismsiz o'qiydi</option><option value="speaking">Speaking — darsdagi gapirishiga fikr</option></select>
+    <label class="small" style="display:block;margin-top:10px">Ko'rsatma (ixtiyoriy, inglizcha)</label><textarea id="pfp" maxlength="400" placeholder="Read your classmate's paragraph. Is the opinion clear? Are there two reasons?"></textarea>
+    <div class="row" style="gap:10px;margin-top:10px"><div style="flex:1"><label class="small">Har talaba nechta fikr yozadi</label><select id="pfn"><option>1</option><option selected>2</option><option>3</option></select></div>
+      <div style="flex:1"><label class="small">Muddat (sana)</label><input type="date" id="pfd" value="${today}"></div></div>
+    <label class="row small" style="gap:8px;margin-top:10px"><input type="checkbox" id="pfb" checked style="width:auto;min-height:0"> Talabalarga botda xabar yuborish</label>
+    <div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn" data-close>Bekor qilish</button><button class="btn primary" id="pfok">Ochish</button></div>`, m => {
+    $('#pfok', m).onclick = async e => {
+      e.target.disabled = true;
+      try { const c = await api('peerCreate', S.group, { title: $('#pft', m).value, kind: $('#pfk', m).value, prompt: $('#pfp', m).value, per: +$('#pfn', m).value, due: $('#pfd', m).value ? $('#pfd', m).value + ' 23:59' : '', notify: $('#pfb', m).checked });
+        closeModal(); toast('Topshiriq ochildi'); pageChat(c); } catch (x) { fail(x); e.target.disabled = false; }
+    };
+  });
+}
+async function peerView(id) {
+  modal('<div class="loading">Yuklanmoqda…</div>');
+  try {
+    const r = await api('peerRound', id);
+    const body = r.students.map(s => `<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(s.name)}</b> <span class="small muted">· yozgan fikri: ${s.given}/${r.per}${r.kind === 'writing' ? (s.work ? '' : ' · matn yo\'q') : ''}</span>
+      ${s.work ? `<details><summary class="small" style="cursor:pointer">Matni</summary><div class="small" style="white-space:pre-wrap;background:var(--soft);padding:8px;border-radius:8px">${esc(s.work)}</div></details>` : ''}
+      ${s.got.map(f => `<div class="small" style="margin-top:6px;${f.hidden ? 'opacity:.6;text-decoration:line-through' : ''}"><span class="muted">${esc(f.from)}:</span> 👍 ${esc(f.good)} · 💡 ${esc(f.tip)} <button class="btn sm" data-fh="${esc(f.id)}" data-on="${f.hidden ? 0 : 1}">${f.hidden ? 'Qaytarish' : 'Yashirish'}</button></div>`).join('')}</div>`).join('');
+    modal(`<h3>${esc(r.title)}</h3><p class="small muted">${r.kind === 'speaking' ? 'Speaking' : 'Writing'} · ${esc(r.group)} · muddat ${esc(r.due)}</p>${r.prompt ? `<p class="small">${esc(r.prompt)}</p>` : ''}
+      <div style="max-height:65vh;overflow:auto">${body}</div><div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" data-close>Yopish</button></div>`, m => {
+      $$('[data-fh]', m).forEach(b => b.onclick = async () => { b.disabled = true; try { await api('peerHide', b.dataset.fh, b.dataset.on === '1'); peerView(id); } catch (e) { fail(e); b.disabled = false; } });
+    });
+  } catch (e) { closeModal(); fail(e); }
 }
 
 /* ===================== coin guide (15.11.2026): simple Uzbek explanation for students ===================== */
