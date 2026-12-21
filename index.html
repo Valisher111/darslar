@@ -3141,7 +3141,7 @@ async function pageSettings() {
         <p class="small" style="margin-top:10px"><a href="help.html" target="_blank" rel="noopener">Qo'llanma</a></p></div>
     </div>`;
     $('#tns').onclick = async () => { try { const r = await api('setProfile', $('#tn').value); S.teacher = r.teacher; $('#brand-sub').textContent = S.teacher || 'O\'qituvchi paneli'; toast('Saqlandi'); } catch (e) { fail(e); } };
-    $('#cpw').onclick = async () => { try { await api('changePassword', $('#op').value, $('#np').value); $('#op').value = $('#np').value = ''; toast('Parol o\'zgartirildi'); } catch (e) { fail(e); } };
+    $('#cpw').onclick = async () => { try { const r = await api('changePassword', $('#op').value, $('#np').value); if (r && r.key) { let keep = false; try { keep = !!localStorage.getItem('dp_key'); } catch (e) {} KEY = r.key; store.set('dp_key', KEY, keep); } $('#op').value = $('#np').value = ''; toast(r && r.key ? 'Parol o\'zgartirildi. Boshqa qurilmalarda qayta kirish kerak' : 'Parol o\'zgartirildi'); } catch (e) { fail(e); } };
     $('#so').onclick = () => signOut();
     $('#soa').onclick = async () => { if (!confirm('Barcha qurilmalardan chiqilsinmi?')) return; try { await api('logoutAll'); signOut(); } catch (e) { fail(e); } };
     $$('[data-sq]').forEach(b => b.onclick = async () => { try { await api('setSeqClass', b.dataset.sq); toast('Saqlandi'); pageSettings(); } catch (e) { fail(e); } });
