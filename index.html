@@ -564,16 +564,18 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
    Valisher's is the default; a colleague's site link carries #api=<deployment id> once, then it is remembered. */
 const MAIN_API = 'AKfycbzP51ZVzUqdzT-iV_Un8g82e7SvX-iSIDm2Qm1oz05AkdDPkWnNw0Yk_C9JCf6HEvqH';
 const API_ID = (() => {
-  const m = /[#&]api=([A-Za-z0-9_-]{20,140})/.exec(location.hash);
+  const m = /[#&]api=(main\b|[A-Za-z0-9_-]{20,140})/.exec(location.hash);
   let id = null; try { id = localStorage.getItem('dp_api'); } catch (e) {}
-  if (m) {
-    const nid = m[1] === 'main' ? MAIN_API : m[1];
+  const nid = m ? (m[1] === 'main' ? MAIN_API : m[1]) : null;
+  if (nid && nid !== (id || MAIN_API) && !confirm("Diqqat: bu havola panelni boshqa serverga ulaydi. Parolingiz o'sha serverga yuboriladi.\n\nHavolani o'zingiz so'ragan bo'lsangiz yoki uni sizga ishonchli odam bergan bo'lsa, OK ni bosing. Aks holda Bekor qilishni bosing.")) {
+    history.replaceState(null, '', location.pathname);   // stay with the platform this browser already uses
+  } else if (m) {
     if (nid !== (id || MAIN_API)) {   // another teacher's platform on this browser: forget the old session and cache
       try { Object.keys(localStorage).filter(k => /^dp_(c_|key$|group$)/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem('dp_key'); } catch (e) {}
     }
     try { localStorage.setItem('dp_api', nid); } catch (e) {}
     id = nid;
-    if (!/setup=/.test(location.hash)) history.replaceState(null, '', location.pathname);
+    if (!/(setup|login)=/.test(location.hash)) history.replaceState(null, '', location.pathname);
   }
   return id || MAIN_API;
 })();
@@ -701,7 +703,7 @@ async function apiSWR(action, args, draw) {
   } catch (e) { if (!had) throw e; toast('Yangilab bo\'lmadi: ' + (e.message || e)); }
 }
 /* Students' pages listen to sig/<group> in Firebase instead of asking the server every 15 s. */
-const SIG_ACTIONS = ['startQuiz', 'closeQuiz', 'extendQuiz', 'liveOpen', 'liveCancel', 'liveFinish'];
+const SIG_ACTIONS = ['startQuiz', 'closeQuiz', 'extendQuiz', 'liveOpen', 'liveReady', 'liveCancel', 'liveFinish'];
 let SIGFB = null;
 async function sigBump() {
   try {
@@ -737,8 +739,18 @@ function markHue(c, v) {
 
 /* ===================== auth ===================== */
 let authMode = 'login', setupKey = null;
+const authErr = e => { const t = String(e && e.message || e);
+  return /Too many wrong/.test(t) ? "Juda ko'p noto'g'ri urinish. 10 daqiqa kuting yoki Telegram botga /panel yozing: u kirish havolasini beradi."
+    : /link has expired/.test(t) ? 'Havola eskirgan. Botga yana /panel yozing.' : /Wrong password/.test(t) ? "Parol noto'g'ri." : t; };
 async function startAuth() {
   $('#app').classList.add('hidden'); $('#auth').classList.remove('hidden');
+  const lc = /[#&]login=([a-z0-9]{40})/.exec(location.hash);   // 22.12: one-time link from the bot (/panel)
+  if (lc) {
+    history.replaceState(null, '', location.pathname);
+    const msg = $('#auth-msg'); msg.style.color = ''; msg.textContent = 'Kirilmoqda…';
+    try { const r = await api('loginCode', lc[1]); KEY = r.key; store.set('dp_key', KEY, $('#remember').checked); msg.textContent = ''; return boot(); }
+    catch (e) { if (KEY) { msg.textContent = ''; return boot(); } msg.textContent = authErr(e); msg.style.color = 'var(--bad)'; }   // a used link on a signed-in device: just open
+  }
   const m = /setup=([A-Za-z0-9]+)/.exec(location.hash);
   if (m) { setupKey = m[1]; authMode = 'setup'; }
   if (authMode === 'setup') {
@@ -757,7 +769,7 @@ $('#auth-form').addEventListener('submit', async e => {
   try {
     let res;
     if (authMode === 'setup') {
-      if (pw.length < 6) throw new Error('Kamida 6 ta belgi bo\'lsin.');
+      if (pw.length < 8) throw new Error('Kamida 8 ta belgi bo\'lsin.');
       if (pw !== $('#pw2').value) throw new Error('Ikki parol mos kelmadi.');
       res = await api('setPassword', setupKey, pw);
       history.replaceState(null, '', location.pathname);
@@ -767,7 +779,7 @@ $('#auth-form').addEventListener('submit', async e => {
     KEY = res.key; store.set('dp_key', KEY, $('#remember').checked);
     $('#pw1').value = ''; $('#pw2').value = '';
     authMode = 'login'; boot();
-  } catch (err) { msg.textContent = err.message; msg.style.color = 'var(--bad)'; }
+  } catch (err) { msg.textContent = authErr(err); msg.style.color = 'var(--bad)'; }
   finally { btn.disabled = false; }
 });
 function signOut(silent) {
@@ -935,7 +947,7 @@ async function pageToday() {
       const pct = g.lessonsTotal ? Math.round(g.lessonsDone / g.lessonsTotal * 100) : 0;
       return `<div class="card gcard" data-g="${esc(g.group)}">
         <div class="row"><span class="gbadge">${esc(g.group)}</span><span class="small muted" style="flex:1">${esc(g.subject)}</span></div>
-        <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin:14px 0 12px;align-items:end"><div><div class="big">${g.avg == null ? '—' : g.avg}</div><div class="small muted">o'rtacha baho</div></div>
+        <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin:14px 0 12px;align-items:end"><div><div class="big">${g.avg == null ? '—' : g.avg}</div><div class="small muted">o'rtacha (0 bilan)</div></div>
           <div><b style="font-size:18px">${g.students}</b><div class="small muted">talaba</div></div>
           <div><b style="font-size:18px;color:${g.nb ? 'var(--bad)' : 'inherit'}">${g.nb}</b><div class="small muted">qoldirilgan</div></div></div>
         <div class="row small muted" style="margin-bottom:6px"><span>Dars rejasi ${g.lessonsDone}/${g.lessonsTotal}</span><span class="spacer"></span><span>oxirgi ${esc(md(g.lastLesson) || '—')}</span></div>
@@ -1163,7 +1175,7 @@ function finishResult(g, date, res, c) {
   const png = marksPng(res.group, date);
   const cap = '';
   modal(`<h3>Baholar saqlandi · ${esc(g)} · ${esc(md(date))}</h3>
-    <p class="small" style="margin:0">${res.written} ta katak to'ldirildi · baholandi ${res.marked}/${res.students} · kelmagan ${res.absent}${res.avg != null ? ' · o\'rtacha ' + res.avg : ''}</p>
+    <p class="small" style="margin:0">${res.written} ta katak to'ldirildi · baholandi ${res.marked}/${res.students} · kelmagan ${res.absent}${res.avg != null ? ' · kelganlar o\'rtachasi ' + res.avg : ''}</p>
     <img class="fin-img" src="${png}" alt="Marks picture">
     <label class="f"><span>Izoh</span><input type="text" id="fcap" value="${esc(cap)}" maxlength="300"></label>
     ${c.botSet ? '' : '<p class="pill warn" style="display:block;padding:8px 10px;border-radius:10px">Bot hali ulanmagan (Sozlamalar → Talaba boti) yoki bu guruhning Telegram chati yo\'q (Guruhlar → Sozlamalar). Rasmni hozir yuklab olishingiz mumkin.</p>'}
@@ -1233,7 +1245,7 @@ function renderLessons(list) {
     if (l.state === 'today') return '<span class="pill">Bugun</span>';
     if (l.state === 'next') return '<span class="pill gray">Kelgusi</span>';
     if (!l.marked) return '<span class="pill warn">Baho yo\'q</span>';
-    return `<span class="pill gray">Baholar ${l.marked}/${l.students}${l.avg != null ? ' · o\'rt. ' + l.avg : ''}${l.nb ? ' · nb ' + l.nb : ''}</span>`;
+    return `<span class="pill gray">Baholar ${l.marked}/${l.students}${l.avg != null ? ' · kelganlar o\'rt. ' + l.avg : ''}${l.nb ? ' · nb ' + l.nb : ''}</span>`;
   };
   const quizRow = l => !l.quiz ? '' : `<div class="lq"><span class="small muted">Quiz (o'tgan darsni tekshiradi):</span> <b class="small">${esc(l.quiz.title)}</b>${l.quiz.status === 'closed' ? ' <span class="pill gray">yopiq</span>' : ''}
       ${l.state !== 'past' && l.quiz.status !== 'closed' ? `<span class="spacer"></span><button class="btn primary sm" data-live="${esc(l.quiz.quiz_id)}">▶ Jonli o'yin</button><button class="btn sm" data-start="${esc(l.quiz.quiz_id)}">Test sifatida</button>` : ''}</div>`;
@@ -1868,6 +1880,7 @@ async function openLiveHost(P) {
     if (h && h !== fb.uid) throw new Error('Bu o\'yin boshqa brauzerdan boshqarilmoqda. O\'sha yerda oching yoki Quizlar sahifasida yopib, qaytadan boshlang.');
     if (!h) { await g.child('host').set(fb.uid); await g.update({ meta: { title: P.title, group: P.group, n: P.questions.length, secs: P.secs, mode: P.mode || 'classic', minutes: P.minutes || 0, scoring: P.scoring || 'accuracy', teams: P.teams || 0, zones: P.zones || 0 }, state: { phase: 'lobby' } }); }
     else { const meta = (await g.child('meta').once('value')).val() || {}; P.mode = meta.mode || 'classic'; P.minutes = meta.minutes || 0; P.scoring = meta.scoring === 'speed' ? 'speed' : 'accuracy'; P.teams = meta.teams || 0; P.zones = meta.zones || 0; }
+    api('liveReady', P.gid).catch(() => {});   // 22.12: students see the game only when this page is its host
     lvmCtx(); LVF.pick = {}; LVF.pos = {}; lvfPreload(LVM.theme);
     LV = { P, fb, g, auto: lsGet('lv_auto', 'off') === 'on', reactOn: lsGet('lv_react2', 'off') === 'on', players: {}, tickets: {}, kicked: {}, cur: {}, ans: {}, qmeta: {}, rev: {}, sc: null, state: {}, tick: null, saved: null, saving: false, rp: null,
       teams: {}, fbk: {}, mission: null, byTicket: Object.fromEntries(P.roster.map(r => [r.ticket, r.name])) };
@@ -2326,7 +2339,7 @@ function lvRender() {
     // the podium rises 3rd → 2nd → 1st (like Kahoot); re-renders continue the animation instead of restarting it
     const top = tb ? tb.map(t => ({ av: t.icon, nick: t.name, score: t.score, sub: t.members.slice(0, 6).join(', ') + (t.members.length > 6 ? '…' : '') }))
       : ranked.map(([u, r]) => ({ av: lvAv(u), nick: r.nick, score: r.score }));
-    const col = (r, h, c, place, d) => r ? `<div class="col" style="--d:${d}s"><div class="av nm">${esc(r.av)}</div><div class="nm">${esc(r.nick)}</div><div class="lv-dim sub">${r.score.toLocaleString('en-US')}${r.sub ? '<br><small>' + esc(r.sub) + '</small>' : ''}</div><div class="bar" style="height:min(${h}px, ${(h / 10).toFixed(1)}vh);background:${c}">${place}</div></div>` : '<div class="col"></div>';
+    const col = (r, h, c, place, d) => r ? `<div class="col" style="--d:${d}s"><div class="av nm">${esc(r.av)}</div><div class="nm">${esc(r.nick)}</div><div class="lv-dim sub">${r.score.toLocaleString('en-US')}${r.sub ? '<br><small>' + esc(r.sub) + '</small>' : ''}</div><div class="bar" style="height:min(${h}px, ${(h / 10).toFixed(1)}vh);background:${c}${place < 3 ? ';color:#2b1d00' : ''}">${place}</div></div>` : '<div class="col"></div>';
     const sv = LV.saved;
     if (P.mode === 'coop') {
       const m = LV.mission || lvMissionCalc(sc), ok = m.fuel >= m.goal;
@@ -3096,7 +3109,7 @@ async function pageSettings() {
         <div class="row"><input type="text" id="bt" placeholder="${s.botTokenSet ? 'Yangi token (faqat almashtirish uchun)' : '123456:ABC…'}" autocomplete="off" style="flex:1;min-width:200px"><button class="btn" id="bts">Saqlash</button></div></div>
       <div class="card"><h2>Parol</h2>
         <label class="f"><span>Joriy parol</span><input type="password" id="op" autocomplete="current-password"></label>
-        <label class="f"><span>Yangi parol (6+ belgi)</span><input type="password" id="np" autocomplete="new-password"></label>
+        <label class="f"><span>Yangi parol (8+ belgi)</span><input type="password" id="np" autocomplete="new-password"></label>
         <button class="btn primary" id="cpw">Parolni o'zgartirish</button></div>
       <div class="card"><h2>Seanslar</h2><p class="muted">Shu yerdan chiqing yoki barcha telefon va kompyuterlardan birdan chiqing (masalan, telefoningiz yo'qolsa).</p>
         <div class="row"><button class="btn" id="so">Chiqish</button><button class="btn danger" id="soa">Hamma joydan chiqish</button></div></div>
@@ -3188,7 +3201,7 @@ async function pageSettings() {
 
 /* ===================== start ===================== */
 window.addEventListener('beforeunload', e => { if (Object.keys(S.pending).length) { e.preventDefault(); e.returnValue = ''; } });
-KEY && !/setup=/.test(location.hash) ? boot() : startAuth();
+KEY && !/(setup|login)=/.test(location.hash) ? boot() : startAuth();
 </script>
 </body>
 </html>
