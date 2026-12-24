@@ -2967,15 +2967,41 @@ async function pageExam(c) {
         <p class="small muted" style="margin:0 0 10px">${c.on ? '<b>Ochiq.</b>' : "<b>Yopiq: talabalar bu bo'limni ko'rmaydi.</b>"} ${test ? "Har kuni yangi 25 ta savol, savollar bittadan chiqadi." : `${c.total} ta savol. Talaba og'zaki javob beradi, Gemini javobdan kelib chiqib bitta qo'shimcha savol beradi va YN mezonlari bo'yicha baholaydi.`} ${c.pass}% va undan yuqori natija = 1 🪙. Jurnalga hech narsa yozilmaydi.</p>
         <div class="row" style="gap:10px;flex-wrap:wrap"><label class="small">Kuniga urinish (hamma guruhga) <select id="exper">${[1, 2, 3].map(n => `<option ${n === c.perDay ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           ${isT ? `<label class="small">TEST guruhi qaysi guruh savollarini ko'radi <select id="exas">${['106', '107', '109', '209', '223'].map(n => `<option ${n === c.testAs ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}<span class="small muted">Bugun: ${c.today} ta urinish</span></div></div>
-      <div class="grid g2" style="margin-top:16px"><div><div class="card"><h2>Talabalar</h2>${c.students.length ? c.students.map(x => `<div class="up"><div style="flex:1;min-width:0"><b>${esc(x.name)}</b><div class="small muted">${x.tries} ta urinish · o'rtacha ${x.avg == null ? '—' : x.avg + '%'}${x.rejected ? ` · ${test ? 'chiqib ketgan' : 'rad etilgan'}: ${x.rejected}` : ''}${x.unsure ? ' · aniq emas: ' + x.unsure : ''}</div></div>
+      ${examReps(c.reports)}<div class="grid g2" style="margin-top:16px"><div><div class="card"><h2>Talabalar</h2>${c.students.length ? c.students.map(x => `<div class="up"><div style="flex:1;min-width:0"><b>${esc(x.name)}</b><div class="small muted">${x.tries} ta urinish · o'rtacha ${x.avg == null ? '—' : x.avg + '%'}${x.rejected ? ` · ${test ? 'chiqib ketgan' : 'rad etilgan'}: ${x.rejected}` : ''}${x.unsure ? ' · aniq emas: ' + x.unsure : ''}</div></div>
           <span class="small" style="white-space:nowrap">${x.passed}${c.total ? ' / ' + c.total : ''} ta ${c.pass}%+ · ${x.coins} 🪙</span></div>`).join('') : '<div class="empty">Hali hech kim topshirmagan.</div>'}</div></div>
         <div><div class="card"><h2>Oxirgi javoblar</h2>${c.rows.length ? c.rows.map(x => `<div class="up" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(x.name)}</b> <span class="small muted">${esc(x.time.slice(8, 10) + '.' + x.time.slice(5, 7) + ' ' + x.time.slice(11))}</span><div class="small">${esc(x.q)}</div></div>
           ${x.status === 'done' ? `<b>${x.percent}%</b>` : `<span class="pill ${EXS[x.status][0]}">${EXS[x.status][1]}</span>`}${test ? '' : `<button class="btn sm" data-exo="${esc(x.id)}">Ko'rish</button>`}</div>`).join('') : `<div class="empty">Hali javob yo'q.</div>`}</div></div></div>`;
     $('#exon').onclick = e => busy(e.target, async () => pageExam(await api('examSet', S.group, !c.on)));
     $('#exper').onchange = e => busy(e.target, async () => { pageExam(await api('examPerDay', S.group, +e.target.value)); toast('Saqlandi'); });
     if ($('#exas')) $('#exas').onchange = e => busy(e.target, async () => { pageExam(await api('examTestAs', e.target.value)); toast('Saqlandi'); });
+    $$('[data-exr]').forEach(b => b.onclick = () => examFix(c.reports.open.find(x => x.qid === b.dataset.exr)));
     $$('[data-exo]').forEach(b => b.onclick = () => busy(b, async () => { examOne(await api('examOne', b.dataset.exo)); b.disabled = false; }));
   } catch (e) { fail(e); view().innerHTML = '<div class="card empty">Yuklanmadi. Internetni tekshirib, sahifani yangilang.</div>'; }
+}
+/** 109: questions the students reported as wrong. */
+function examReps(r) {
+  if (!r || !(r.open.length + r.closed.length)) return '';
+  const names = x => x.who.map(w => esc(w.name)).join(', ');
+  return `<div class="card" style="margin-top:16px"><h2>Xato deb xabar berilgan savollar</h2>${r.open.map(x => `<div class="up" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(x.prompt)}</b><div class="small muted">${esc(x.unit)} · ${names(x)}</div></div><button class="btn sm primary" data-exr="${esc(x.qid)}">Ko'rish</button></div>`).join('') || '<p class="small muted" style="margin:0">Yangi xabar yo\'q.</p>'}
+    ${r.closed.length ? `<details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:700">Ko'rib chiqilganlar</summary>${r.closed.map(x => `<div class="up"><div style="flex:1;min-width:0">${esc(x.prompt)}<div class="small muted">${names(x)} · ${esc(x.result)}</div></div></div>`).join('')}</details>` : ''}</div>`;
+}
+/** The decision: the key stays, other options are right too, or the question does not count. */
+function examFix(x) {
+  const tf = x.options.length === 2;
+  modal(`<h2>${esc(x.unit)}</h2><p><b>${esc(x.prompt)}</b></p>
+    <p class="small muted" style="margin:0 0 6px">${tf ? "To'g'ri javobni belgilang." : "To'g'ri javoblarni belgilang (bir nechta bo'lishi mumkin)."} Hozirgi kalit belgilab qo'yilgan.</p>
+    ${x.options.map(o => `<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="${tf ? 'radio' : 'checkbox'}" name="exk" value="${o[0]}" ${x.ok.includes(o[0]) ? 'checked' : ''}> <span>${esc(o[1])}</span></label>`).join('')}
+    <ul class="small" style="margin:10px 0;padding-left:20px">${x.who.map(w => `<li><b>${esc(w.name)}</b>: ${esc(w.your)}${w.text ? ' · “' + esc(w.text) + '”' : ''}</li>`).join('')}</ul>
+    <p class="small muted">Kalit o'zgarsa, shu savol tushgan hamma testlar qayta hisoblanadi. Hech kimning balli tushmaydi, yetishmagan tanga beriladi.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn primary" id="exsv">Saqlash</button><button class="btn" id="exof">Savolni hisobdan chiqarish</button><button class="btn" id="excl">Yopish</button></div>`);
+  $('#excl').onclick = closeModal;
+  const go = async (b, how) => {
+    b.disabled = true;
+    try { const c = await api('examFix', S.group, x.qid, how); closeModal(); toast(c.fixed.status === 'kept' ? "Kalit o'zgarmadi" : `Tuzatildi: ${c.fixed.changed} ta natija, ${c.fixed.coins} ta tanga`); pageExam(c); }
+    catch (e) { fail(e); b.disabled = false; }
+  };
+  $('#exsv').onclick = e => go(e.target, { ok: $$('input[name=exk]:checked').map(i => +i.value) });
+  $('#exof').onclick = e => go(e.target, { off: 1 });
 }
 /** One answer: its text, why the check said "read", and the button to count it after all. */
 function examOne(r) {
