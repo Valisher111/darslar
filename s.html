@@ -1202,13 +1202,15 @@ async function tExam() {
   try { EXD = await api('stExam'); if (tab === 'exam') drawExam(); }
   catch (e) { fail(e); if (!EXD && tab === 'exam') { $('#view').innerHTML = '<div class="card"><p>Yuklab bo\'lmadi. Internetni tekshiring.</p><button class="btn primary" data-go="exam">Qayta urinish</button></div>'; bindCoinBtns(); } }
 }
+const exDay = d => d.perDay === 1 ? 'One attempt a day' : `${d.perDay} attempts a day`;
 function drawExam() {
   const d = EXD, v = $('#view');
   if (!d.on) { v.innerHTML = '<div class="card"><h2>Yakuniyga tayyorgarlik</h2><p class="muted" style="margin:0">Bu bo\'lim hozir guruhingiz uchun yopiq.</p></div>'; return; }
   const left = d.left ? `Bugun <b>${d.left}</b> ta urinishingiz bor.` : 'Bugungi urinish ishlatildi. <b>Ertaga davom etasiz.</b>';
   if (d.kind === 'test') {
-    v.innerHTML = `<div class="card"><h2>🎯 Yakuniy testga tayyorgarlik</h2><p style="margin:0 0 6px">Har kuni yangi <b>${d.count}</b> ta savol. Savollar bittadan chiqadi, orqaga qaytib bo'lmaydi.</p>
-      <p style="margin:0 0 12px"><b>${d.pass}%</b> va undan yuqori natija = <b>+${d.coin} 🪙</b>. Jurnalga baho qo'yilmaydi. ${d.open ? '' : left}</p>
+    v.innerHTML = `<div class="card"><h2>🎯 Yakuniy testga tayyorgarlik</h2><p style="margin:0 0 6px">Bu yakuniy nazoratga mashq. Jurnaldagi baholaringiz o'zgarmaydi. Har kuni yangi <b>${d.count}</b> ta savol beriladi: savollar bittadan chiqadi, orqaga qaytib bo'lmaydi.</p>
+      <p style="margin:0 0 6px"><b>${d.pass}%</b> va undan yuqori natija = <b>+${d.coin} 🪙</b>. ${d.open ? '' : left}</p>
+      <p class="small muted" lang="en" style="margin:0 0 12px">Practice for your final test. It does not change your gradebook marks. ${exDay(d)}, ${d.count} new questions. Score ${d.pass}% or more to get ${d.coin} coin.</p>
       ${d.open || d.left ? `<button class="btn primary block" id="exgo">${d.open ? 'Testni davom ettirish' : 'Bugungi testni boshlash'}</button>` : ''}</div>
       <div class="card"><h2>Natijalarim</h2>${d.last.length ? `<ul class="list">${d.last.map(x => `<li data-xr="${esc(x.id)}" style="cursor:pointer"><div style="flex:1;min-width:0"><b>${esc(md(x.time.slice(8, 10) + '.' + x.time.slice(5, 7)))}</b><div class="small muted">${x.left ? 'testdan chiqib ketilgani uchun yopilgan' : 'to\'g\'ri javoblarni ko\'rish uchun bosing'}</div></div>${exMark(x.percent)}</li>`).join('')}</ul>` : '<p class="muted" style="margin:0">Hozircha natija yo\'q.</p>'}</div>`;
     if ($('#exgo')) $('#exgo').onclick = async () => { const b = $('#exgo'); b.disabled = true; try { const r = d.open ? { id: d.open } : await api('stExamTest'); await startQuiz(r.id); } catch (e) { fail(e); b.disabled = false; } };
@@ -1217,9 +1219,14 @@ function drawExam() {
   }
   const by = {}; d.questions.forEach(q => by[q.id] = q);
   v.innerHTML = `<div class="card"><h2>🎯 Speaking: yakuniyga tayyorgarlik</h2>
-      <p style="margin:0 0 6px">Savol tanlang va inglizcha javob bering. <b>${d.pass}%</b> va undan yuqori natija = <b>+${d.coin} 🪙</b>, har savol uchun bir marta.</p>
+      <p style="margin:0 0 6px">Bu yakuniy nazoratning speaking qismiga mashq. Jurnaldagi baholaringiz o'zgarmaydi. Savol tanlang va inglizcha, o'z so'zlaringiz bilan javob bering. <b>${d.pass}%</b> va undan yuqori natija = <b>+${d.coin} 🪙</b>, har savol uchun bir marta.</p>
       <p style="margin:0 0 6px">${left}</p>
-      <p class="small muted" style="margin:0">Yozilgan matnni o'qib bersangiz (o'zingizniki yoki AI yozgani), javob rad etiladi: ball ham, tanga ham yo'q.</p></div>
+      <p class="small muted" style="margin:0">Yozilgan matnni o'qib bersangiz (o'zingizniki yoki AI yozgani), javob rad etiladi: ball ham, tanga ham yo'q.</p>
+      <p class="small muted" lang="en" style="margin:10px 0 0">Practice for your final speaking exam. It does not change your gradebook marks. ${exDay(d)}. Score ${d.pass}% or more to get ${d.coin} coin. Speak in your own words. Do not read from a text.</p>
+      <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;min-height:var(--tap);display:flex;align-items:center">Mikrofonga qanday ruxsat beriladi? ▾</summary>
+        <p style="margin:4px 0 6px">Boshlash tugmasini bossangiz, telefon mikrofon uchun ruxsat so'raydi. <b>Ruxsat berish</b> (Allow) ni tanlang.</p>
+        <p style="margin:0 0 6px">Adashib rad etgan bo'lsangiz, telefon sozlamalarida shu sahifani ochadigan ilovani toping (Chrome, Safari yoki Telegram) va mikrofonni yoqing. Keyin sahifani qayta oching. Mikrofon ochilmasa, urinishingiz ishlatilmaydi.</p>
+        <p class="small muted" lang="en" style="margin:0">Tap Allow when your phone asks for the microphone. If you refused by mistake, turn the microphone on in your phone settings for Chrome, Safari or Telegram, then open the page again.</p></details></div>
     ${d.last.length ? `<div class="card"><h2>Oxirgi javoblarim</h2><ul class="list">${d.last.map(x => `<li data-xs="${esc(x.id)}" style="cursor:pointer"><div style="flex:1;min-width:0"><div class="exq1">${esc((by[x.qid] || {}).text || 'Savol')}</div><div class="small muted">${esc(md(x.time.slice(8, 10) + '.' + x.time.slice(5, 7)))}${x.coin ? ' · +' + x.coin + ' 🪙' : ''}</div></div>${x.status === 'done' ? exMark(x.percent) : `<span class="pill ${EX_ST[x.status][0]}">${EX_ST[x.status][1]}</span>`}</li>`).join('')}</ul></div>` : ''}
     <div class="card"><h2>Savollar</h2>${d.questions.map(q => `<button class="exq" data-xq="${esc(q.id)}" ${d.left && !q.blocked ? '' : 'disabled'}><span class="t">${esc(q.text)}</span><span class="m">${q.topic ? esc(q.topic) : ''}${q.blocked ? (q.topic ? ' · ' : '') + 'ertaga ochiladi' : ''}${q.coin ? (q.topic || q.blocked ? ' · ' : '') + '🪙 olingan' : ''}</span>${q.best == null ? '' : `<span class="b">${exMark(q.best)}</span>`}</button>`).join('')}</div>`;
   $$('[data-xq]').forEach(b => b.onclick = () => exIntro(by[b.dataset.xq]));
