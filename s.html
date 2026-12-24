@@ -296,6 +296,20 @@ b,strong{font-weight:800}
 .stat span,nav.tabs button{font-size:14px}
 .pod .nm,.pod .xp{font-size:15px}
 .muted{font-weight:600}
+/* 24.12.2026: exam preparation */
+.exq{position:relative;display:block;width:100%;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:14px;box-shadow:0 2px 0 var(--line);padding:12px 14px;margin:0 0 10px;min-height:var(--tap);cursor:pointer;color:var(--ink)}
+.exq:last-child{margin-bottom:0}.exq:disabled{cursor:default;box-shadow:none;color:var(--muted)}
+.exq .t{display:block;font-weight:700;line-height:1.4;padding-right:58px}.exq .m{display:block;font-size:15px;color:var(--muted)}.exq .b{position:absolute;right:12px;top:12px}
+.exq1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:700;line-height:1.35}
+.exbig{font-size:21px;font-weight:800;line-height:1.35}
+.excues,.exsteps{margin:12px 0 0;padding-left:22px}.excues li,.exsteps li{margin:6px 0}.exsteps{margin-top:0}
+.exmeter{height:18px;border-radius:99px;background:var(--soft);border:2px solid var(--line);overflow:hidden;margin-top:18px}
+.exmeter i{display:block;height:100%;background:var(--accent-2);transform:scaleX(0);transform-origin:left;transition:transform .1s linear}
+.exdot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--bad);margin-right:4px}
+.exerr{background:var(--bad-soft);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.exspin{width:44px;height:44px;margin:0 auto;border-radius:50%;border:5px solid var(--line);border-top-color:var(--accent-2);animation:exsp 1s linear infinite}
+@keyframes exsp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.exspin{animation-duration:4s}}
 /* 19.12.2026: sticker gifts */
 .stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
 .stk{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:104px;padding:10px 6px;border-radius:16px;border:2px solid var(--c);border-bottom-width:4px;background:var(--panel);background:color-mix(in srgb,var(--c) 13%,var(--panel));color:var(--ink);font:inherit;text-align:center;cursor:pointer;transition:transform 160ms cubic-bezier(0.22,1,0.36,1)}
@@ -469,7 +483,7 @@ const TABS = [['home', 'Asosiy', '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V
   ['chat', 'Suhbat', '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>']];
 let H = null, tab = 'home', pingT = null;
 function buildTabs() {
-  $('#tabs .in').innerHTML = TABS.map(t => `<button data-t="${t[0]}" class="${t[0] === tab ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}${t[0] === 'chat' && chatNew() ? '<span class="dot" aria-label="yangi"></span>' : ''}</button>`).join('');
+  $('#tabs .in').innerHTML = TABS.map(t => `<button data-t="${t[0]}" class="${t[0] === (/^ex/.test(tab) ? 'quizzes' : tab) ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}${t[0] === 'chat' && chatNew() ? '<span class="dot" aria-label="yangi"></span>' : ''}</button>`).join('');
   $$('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; buildTabs(); render(); window.scrollTo(0, 0); });
   $('#tabs').classList.remove('hidden');
 }
@@ -498,7 +512,7 @@ async function load(quiet) {
 }
 const isAbs = v => { v = String(v == null ? '' : v).trim().toLowerCase(); return v === 'nb' || (v !== '' && Number(v.replace(',', '.')) === 0); };
 function mk(raw) { const v = String(raw); const n = +v.replace(',', '.'); return isAbs(v) ? '<span class="mk nb">kelmagan</span>' : `<span class="mk ${isFinite(n) && n < 6 ? 'low' : ''}">${esc(v || '—')}</span>`; }
-function render() { if (tab !== 'chat') chatStop(); $('#view').dataset.tab = tab; ({ home: tHome, marks: tMarks, lessons: tLessons, quizzes: tQuizzes, coins: tCoins, chat: tChat })[tab](); bindCoinBtns(); $$('[data-join]').forEach(b => b.onclick = joinLive); }
+function render() { if (tab !== 'chat') chatStop(); $('#view').dataset.tab = tab; ({ home: tHome, marks: tMarks, lessons: tLessons, quizzes: tQuizzes, coins: tCoins, chat: tChat, exam: tExam, exrev: () => {} })[tab](); bindCoinBtns(); $$('[data-join]').forEach(b => b.onclick = joinLive); }
 
 function liveCard() {
   return H && H.live ? `<div class="card livecard"><div class="small" style="color:#fde68a;font-weight:800">● LIVE O'YIN BOSHLANDI</div><div class="t" style="color:#fff;font-size:20px;font-weight:800;margin:4px 0">${esc(H.live.title)}</div>
@@ -523,7 +537,7 @@ function tHome() {
   const dl = H.deadlines.slice(0, 4).map(d => `<li><div style="flex:1;min-width:0"><b>${esc(d.title)}</b><div class="small muted">${esc(md(d.due_date))} · ${esc(d.type)}${d.notes ? ' · ' + esc(d.notes) : ''}</div></div>
     ${d.days < 0 ? '<span class="pill gray">o\'tdi</span>' : d.days === 0 ? '<span class="pill bad">bugun</span>' : d.days <= 3 ? `<span class="pill warn">${d.days} kun qoldi</span>` : `<span class="pill">${d.days} kun qoldi</span>`}</li>`).join('');
   const hw = H.lessons.filter(l => l.homework).slice(-1)[0];
-  $('#view').innerHTML = `<div class="hgrid"><div class="ha">${personalBox()}${quizBox()}${reviewMini()}</div><div class="hs">${chatMini()}${giftMini()}${coinMini()}${top5()}</div><div class="hb">
+  $('#view').innerHTML = `<div class="hgrid"><div class="ha">${personalBox()}${quizBox()}${examMini()}${reviewMini()}</div><div class="hs">${chatMini()}${giftMini()}${coinMini()}${top5()}</div><div class="hb">
     <div class="card"><div class="stats">
       <div class="stat"><b>${H.avg == null ? '—' : H.avg}</b><span>o'rtacha bahoingiz</span></div>
       <div class="stat"><b>${H.rank ? ord(H.rank) : '—'}</b><span>${H.rank ? 'guruhda ' + H.ranked + ' kishidan' : 'guruhdagi o\'rin'}</span></div>
@@ -571,7 +585,7 @@ function tQuizzes() {
     ${rv.due ? `<button class="btn primary block" id="pmgo0">🔁 Bugungi ${rv.due} ta savolni takrorlash</button>` : `<p class="small" style="margin:0;color:var(--good);font-weight:600">✓ Bugungi takrorlash tugadi.</p>`}</div>` : '')
     : wrong ? `<div class="card"><h2>Xatolarim ustida ishlash</h2><p class="small muted" style="margin:0 0 10px">Darsdagi quizlarda xato qilgan savollaringizni qayta ishlang. Baho qo'yilmaydi — faqat mashq.</p>
     <button class="btn primary block" id="pmgo0">🔁 ${wrong} ta savolni mashq qilish</button></div>` : '';
-  $('#view').innerHTML = `${quizBox()}${rvCard}<div class="card"><h2>Quiz natijalarim</h2>${r.length ? `<ul class="list">${r.map(x => `<li ${x.reviewable || (x.missed && !x.locked) ? `data-rv="${esc(x.quiz_id)}" style="cursor:pointer"` : ''}><div style="flex:1;min-width:0"><b>${esc(x.title)}</b><div class="small muted">${x.date ? esc(md(x.date)) + ' · ' : ''}${x.missed ? 'qatnashmagan' : x.total + ' tadan ' + x.right + ' ta to\'g\'ri'}${x.locked ? ' · javoblar dars qoplangach ochiladi' : x.reviewable || x.missed ? ' · javoblarni ko\'rish uchun bosing' : ' · javoblar quiz yopilgach'}</div></div>
+  $('#view').innerHTML = `${quizBox()}${examMini()}${rvCard}<div class="card"><h2>Quiz natijalarim</h2>${r.length ? `<ul class="list">${r.map(x => `<li ${x.reviewable || (x.missed && !x.locked) ? `data-rv="${esc(x.quiz_id)}" style="cursor:pointer"` : ''}><div style="flex:1;min-width:0"><b>${esc(x.title)}</b><div class="small muted">${x.date ? esc(md(x.date)) + ' · ' : ''}${x.missed ? 'qatnashmagan' : x.total + ' tadan ' + x.right + ' ta to\'g\'ri'}${x.locked ? ' · javoblar dars qoplangach ochiladi' : x.reviewable || x.missed ? ' · javoblarni ko\'rish uchun bosing' : ' · javoblar quiz yopilgach'}</div></div>
     ${x.missed ? '<span class="pill gray">—</span>' : mk(x.score10)}</li>`).join('')}</ul>` : '<p class="muted" style="margin:0">Hozircha quiz yo\'q.</p>'}</div>`;
   if ($('#qgo')) $('#qgo').onclick = () => startQuiz(H.quiz.quiz_id);
   $$('[data-rv]').forEach(li => li.onclick = () => review(li.dataset.rv));
@@ -1157,17 +1171,245 @@ function rdDraw() {
     catch (e) { fail(e); if (/no longer|Finish the quiz/.test((e && e.message) || '')) { RD = null; backHome(); } else b.disabled = false; }
   };
 }
-async function review(id) {
+async function review(id, action, back) {
   $('#view').innerHTML = '<div class="card loading">Yuklanmoqda…</div>';
   try {
-    const r = await api('stQuizReview', id);
+    const r = await api(action || 'stQuizReview', id);
     $('#view').innerHTML = `<button class="btn" id="rb" style="margin-bottom:12px">← Orqaga</button>
       <div class="card"><h2 style="margin-bottom:2px">${esc(r.title)}</h2><div class="small muted">${r.missed ? "Siz bu quizda qatnashmagansiz. Mana to'g'ri javoblar." : 'Bahoingiz: <b>' + r.score10 + '</b> / 10'}</div></div>
       <div class="card">${r.items.map((x, i) => { const ok = x.score >= 1; return `<div class="rv ${ok ? 'ok' : ''}"><div class="small muted">${i + 1}. ${ok ? '✓ to\'g\'ri' : x.score > 0 ? '◐ qisman to\'g\'ri' : '✗ xato'}</div><b>${esc(x.prompt)}</b>
         ${r.missed ? '' : `<div class="small y">Javobingiz: ${esc(x.your)}</div>`}${ok ? '' : `<div class="small r">To'g'ri javob: ${esc(x.right)}</div>`}${x.explain && !ok ? `<div class="small muted">${esc(x.explain)}</div>` : ''}</div>`; }).join('')}</div>`;
-    $('#rb').onclick = () => { tab = 'quizzes'; buildTabs(); render(); };
-  } catch (e) { fail(e); tQuizzes(); }
+    $('#rb').onclick = () => { tab = back || 'quizzes'; buildTabs(); render(); };
+  } catch (e) { fail(e); if (back) { tab = back; render(); } else tQuizzes(); }
 }
+
+/* ===================== Exam preparation (24.12.2026) =====================
+   Speaking (106, 107, 209, 223): question → 30 s to think → recording starts by itself → one unexpected question → result.
+   The recording is made in the page only (no files); it stays in memory until the server has it. 109: a new 25-question test every day. */
+let EXD = null, EX = null;
+const exMark = p => p == null ? '<span class="pill gray">—</span>' : `<span class="mk ${p < (EXD ? EXD.pass : 80) ? 'low' : ''}">${p}%</span>`;
+const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const EX_ST = { rejected: ['bad', 'rad etildi'], unsure: ['warn', 'aniq emas'], left: ['gray', 'yopilgan'], queued: ['warn', 'tekshirilmoqda'] };
+function examMini() {
+  const x = H.exam; if (!x) return '';
+  const t = x.kind === 'test';
+  return `<div class="card"><h2>🎯 Yakuniyga tayyorgarlik</h2><p class="small muted" style="margin:0 0 12px">${t ? 'Har kuni yangi 25 ta savol' : 'Speaking savollariga og\'zaki javob bering'}. 80% va undan yuqori natija = 1 🪙${t ? '' : ` · ${x.passed} / ${x.total} savol topshirilgan`}</p>
+    <button class="btn ${x.left || x.working ? 'primary' : ''} block" data-go="exam">${x.working ? 'Testni davom ettirish' : x.left ? (t ? 'Bugungi testni ochish' : 'Savol tanlash') : 'Bugungisi bajarildi · natijalar'}</button></div>`;
+}
+async function tExam() {
+  if (READONLY) { $('#view').innerHTML = `<div class="card"><h2>Yakuniyga tayyorgarlik</h2><p class="muted" style="margin:0">Talabalarning natijalari o'qituvchi saytida: <b>Imtihonga tayyorgarlik</b> sahifasi.</p></div>`; return; }
+  if (!EXD) $('#view').innerHTML = '<div class="card loading">Yuklanmoqda…</div>'; else drawExam();
+  try { EXD = await api('stExam'); if (tab === 'exam') drawExam(); }
+  catch (e) { fail(e); if (!EXD && tab === 'exam') { $('#view').innerHTML = '<div class="card"><p>Yuklab bo\'lmadi. Internetni tekshiring.</p><button class="btn primary" data-go="exam">Qayta urinish</button></div>'; bindCoinBtns(); } }
+}
+const exDay = d => d.perDay === 1 ? 'One attempt a day' : `${d.perDay} attempts a day`;
+function drawExam() {
+  const d = EXD, v = $('#view');
+  if (!d.on) { v.innerHTML = '<div class="card"><h2>Yakuniyga tayyorgarlik</h2><p class="muted" style="margin:0">Bu bo\'lim hozir guruhingiz uchun yopiq.</p></div>'; return; }
+  const left = d.left ? `Bugun <b>${d.left}</b> ta urinishingiz bor.` : 'Bugungi urinish ishlatildi. <b>Ertaga davom etasiz.</b>';
+  if (d.kind === 'test') {
+    v.innerHTML = `<div class="card"><h2>🎯 Yakuniy testga tayyorgarlik</h2><p style="margin:0 0 6px">Bu yakuniy nazoratga mashq. Jurnaldagi baholaringiz o'zgarmaydi. Har kuni yangi <b>${d.count}</b> ta savol beriladi: savollar bittadan chiqadi, orqaga qaytib bo'lmaydi.</p>
+      <p style="margin:0 0 6px"><b>${d.pass}%</b> va undan yuqori natija = <b>+${d.coin} 🪙</b>. ${d.open ? '' : left}</p>
+      <p class="small muted" lang="en" style="margin:0 0 12px">Practice for your final test. It does not change your gradebook marks. ${exDay(d)}, ${d.count} new questions. Score ${d.pass}% or more to get ${d.coin} coin.</p>
+      ${d.open || d.left ? `<button class="btn primary block" id="exgo">${d.open ? 'Testni davom ettirish' : 'Bugungi testni boshlash'}</button>` : ''}</div>
+      <div class="card"><h2>Natijalarim</h2>${d.last.length ? `<ul class="list">${d.last.map(x => `<li data-xr="${esc(x.id)}" style="cursor:pointer"><div style="flex:1;min-width:0"><b>${esc(md(x.time.slice(8, 10) + '.' + x.time.slice(5, 7)))}</b><div class="small muted">${x.left ? 'testdan chiqib ketilgani uchun yopilgan' : 'to\'g\'ri javoblarni ko\'rish uchun bosing'}</div></div>${exMark(x.percent)}</li>`).join('')}</ul>` : '<p class="muted" style="margin:0">Hozircha natija yo\'q.</p>'}</div>`;
+    if ($('#exgo')) $('#exgo').onclick = async () => { const b = $('#exgo'); b.disabled = true; try { const r = d.open ? { id: d.open } : await api('stExamTest'); await startQuiz(r.id); } catch (e) { fail(e); b.disabled = false; } };
+    $$('[data-xr]').forEach(li => li.onclick = () => exReview(li.dataset.xr));
+    return;
+  }
+  const by = {}; d.questions.forEach(q => by[q.id] = q);
+  v.innerHTML = `<div class="card"><h2>🎯 Speaking: yakuniyga tayyorgarlik</h2>
+      <p style="margin:0 0 6px">Bu yakuniy nazoratning speaking qismiga mashq. Jurnaldagi baholaringiz o'zgarmaydi. Savol tanlang va inglizcha, o'z so'zlaringiz bilan javob bering. <b>${d.pass}%</b> va undan yuqori natija = <b>+${d.coin} 🪙</b>, har savol uchun bir marta.</p>
+      <p style="margin:0 0 6px">${left}</p>
+      <p class="small muted" style="margin:0">Yozilgan matnni o'qib bersangiz (o'zingizniki yoki AI yozgani), javob rad etiladi: ball ham, tanga ham yo'q.</p>
+      <p class="small muted" lang="en" style="margin:10px 0 0">Practice for your final speaking exam. It does not change your gradebook marks. ${exDay(d)}. Score ${d.pass}% or more to get ${d.coin} coin. Speak in your own words. Do not read from a text.</p>
+      <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;min-height:var(--tap);display:flex;align-items:center">Mikrofonga qanday ruxsat beriladi? ▾</summary>
+        <p style="margin:4px 0 6px">Boshlash tugmasini bossangiz, telefon mikrofon uchun ruxsat so'raydi. <b>Ruxsat berish</b> (Allow) ni tanlang.</p>
+        <p style="margin:0 0 6px">Adashib rad etgan bo'lsangiz, telefon sozlamalarida shu sahifani ochadigan ilovani toping (Chrome, Safari yoki Telegram) va mikrofonni yoqing. Keyin sahifani qayta oching. Mikrofon ochilmasa, urinishingiz ishlatilmaydi.</p>
+        <p class="small muted" lang="en" style="margin:0">Tap Allow when your phone asks for the microphone. If you refused by mistake, turn the microphone on in your phone settings for Chrome, Safari or Telegram, then open the page again.</p></details></div>
+    ${d.last.length ? `<div class="card"><h2>Oxirgi javoblarim</h2><ul class="list">${d.last.map(x => `<li data-xs="${esc(x.id)}" style="cursor:pointer"><div style="flex:1;min-width:0"><div class="exq1">${esc((by[x.qid] || {}).text || 'Savol')}</div><div class="small muted">${esc(md(x.time.slice(8, 10) + '.' + x.time.slice(5, 7)))}${x.coin ? ' · +' + x.coin + ' 🪙' : ''}</div></div>${x.status === 'done' ? exMark(x.percent) : `<span class="pill ${EX_ST[x.status][0]}">${EX_ST[x.status][1]}</span>`}</li>`).join('')}</ul></div>` : ''}
+    <div class="card"><h2>Savollar</h2>${d.questions.map(q => `<button class="exq" data-xq="${esc(q.id)}" ${d.left && !q.blocked ? '' : 'disabled'}><span class="t">${esc(q.text)}</span><span class="m">${q.topic ? esc(q.topic) : ''}${q.blocked ? (q.topic ? ' · ' : '') + 'ertaga ochiladi' : ''}${q.coin ? (q.topic || q.blocked ? ' · ' : '') + '🪙 olingan' : ''}</span>${q.best == null ? '' : `<span class="b">${exMark(q.best)}</span>`}</button>`).join('')}</div>`;
+  $$('[data-xq]').forEach(b => b.onclick = () => exIntro(by[b.dataset.xq]));
+  $$('[data-xs]').forEach(li => li.onclick = async () => { try { exResult(await api('stExamResult', li.dataset.xs), true); } catch (e) { fail(e); } });
+}
+const exReview = id => { tab = 'exrev'; review(id, 'stExamReview', 'exam'); };   // its own tab name: a refresh of the page does not draw over the answers
+const exOpen = html => { clearInterval(pingT); $('#main').classList.add('hidden'); $('#quiz').classList.remove('hidden'); $('#quiz').innerHTML = html; window.scrollTo(0, 0); };
+function exHome() {
+  exStop(); EX = null; $$('.gwarn').forEach(x => x.remove());
+  $('#quiz').classList.add('hidden'); $('#quiz').innerHTML = ''; $('#main').classList.remove('hidden');
+  tab = 'exam'; buildTabs(); render(); window.scrollTo(0, 0); load(true); startPing();
+}
+function exStop() {
+  if (!EX) return;
+  clearInterval(EX.timer); clearInterval(EX.meterT);
+  try { if (EX.rec && EX.rec.state !== 'inactive') { EX.rec.onstop = null; EX.rec.stop(); } } catch (e) {}
+  try { if (EX.stream) EX.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  try { if (EX.ac) EX.ac.close(); } catch (e) {}
+  EX.stream = EX.ac = EX.rec = null;
+}
+const exTop = (t, time) => `<div class="qtop"><div class="in"><div style="flex:1;min-width:0;font-weight:800">${t}</div>${time ? '<div class="timer" id="xt" role="timer">--:--</div>' : ''}</div></div>`;
+const exQ = q => `<div class="exbig">${esc(q.text)}</div>${q.cues && q.cues.length ? `<ul class="excues">${q.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}`;
+function exIntro(q) {
+  const t = EXD.t;
+  exOpen(`${exTop('Speaking')}<div class="qwrap"><div class="card">${exQ(q)}</div><div class="card"><h2>Qanday o'tadi</h2><ol class="exsteps">
+      <li><b>${t.prep} soniya</b> o'ylaysiz.</li><li>Yozish o'zi boshlanadi. <b>1–2 daqiqa</b> gapiring (kamida ${t.min} soniya), to'xtatib yoki qayta yozib bo'lmaydi.</li>
+      <li>Javobingizdan kelib chiqib, sizga <b>bitta kutilmagan savol</b> beriladi. Unga ham darhol javob berasiz.</li><li>Ball va maslahatlar shu yerda chiqadi.</li></ol>
+      <p class="small muted">Jimroq joyda o'tiring va sahifadan chiqmang: ikkinchi marta chiqsangiz, urinish yopiladi.</p>
+      <p class="small muted">Ovozingizni Google Gemini baholaydi. Ismingiz unga yuborilmaydi, lekin Google bepul xizmatga kelgan yozuvlardan o'z xizmatlarini yaxshilashda foydalanishi mumkin. Shaxsiy sirlaringizni aytmang.</p>
+      <div id="xmsg"></div><button class="btn primary block" id="xgo">Mikrofonni yoqish va boshlash</button><button class="btn block" id="xno" style="margin-top:10px">Orqaga</button></div></div>`);
+  $('#xno').onclick = exHome;
+  $('#xgo').onclick = () => exBegin(q);
+}
+/** Where the microphone does not open (some phones inside Telegram): the same page in the phone's own browser. */
+function exNoMic(e) {
+  const denied = /NotAllowed|Permission|Security/i.test((e && e.name) || ''), url = location.origin + location.pathname + '#k=' + KEY + (IS_MAIN_API ? '' : '&a=' + API_ID);
+  $('#xmsg').innerHTML = `<div class="exerr"><b>Mikrofon ochilmadi.</b> ${denied ? 'Ruxsat berilmagan. Telefon sozlamalarida mikrofonga ruxsat bering' : 'Mikrofon topilmadi yoki uni boshqa ilova band qilgan'}${IN_TG ? ', yoki sahifani brauzerda ochib ko\'ring.' : ' va qayta urinib ko\'ring.'} Urinishingiz ishlatilmadi.
+    ${IN_TG ? '<button class="btn block" id="xbr" style="margin-top:10px">Brauzerda ochish</button>' : ''}</div>`;
+  if ($('#xbr')) $('#xbr').onclick = () => { try { TGW.wa.openLink(url); } catch (x) { window.open(url, '_blank'); } };
+}
+async function exBegin(q) {
+  const b = $('#xgo'); b.disabled = true; $('#xmsg').innerHTML = '';
+  let stream;
+  try {
+    if (!navigator.mediaDevices || !window.MediaRecorder) throw new Error('no mic');
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+  } catch (e) { exNoMic(e); b.disabled = false; return; }
+  EX = { q, stream, phase: 'start', t: EXD.t, peak: 0 };   // one stream for the whole attempt: Telegram on Android asks again for every new one
+  stream.getAudioTracks()[0].onended = () => { if (EX && EX.stream === stream && ['prep', 'main', 'think', 'follow'].includes(EX.phase)) exError('Mikrofon uzilib qoldi.', false); };
+  try {
+    EX.ac = new (window.AudioContext || window.webkitAudioContext)(); if (EX.ac.state === 'suspended') EX.ac.resume();
+    EX.an = EX.ac.createAnalyser(); EX.an.fftSize = 1024; EX.ac.createMediaStreamSource(stream).connect(EX.an);
+  } catch (e) { EX.an = null; }
+  try { EX.id = (await api('stExamStart', q.id)).id; }
+  catch (e) { fail(e); exStop(); EX = null; b.disabled = false; return; }
+  exPrep();
+}
+function exClock(sec, onEnd, onTick) {
+  const end = Date.now() + sec * 1000; clearInterval(EX.timer);
+  const f = () => {
+    if (!EX) return;
+    const l = (end - Date.now()) / 1000, el = $('#xt');
+    if (el) { el.textContent = mmss(l); el.classList.toggle('low', l <= 5); }
+    if (onTick) onTick(sec - l);
+    if (l <= 0) { clearInterval(EX.timer); onEnd(); }
+  };
+  EX.timer = setInterval(f, 200); f();
+}
+function exPrep() {
+  EX.phase = 'prep';
+  exOpen(`${exTop('O\'ylab oling', true)}<div class="qwrap"><div class="card">${exQ(EX.q)}<p class="small muted" style="margin:14px 0 0">Vaqt tugagach, yozish o'zi boshlanadi.</p></div><button class="btn primary block" id="xrdy">Tayyorman, gapiraman</button></div>`);
+  $('#xrdy').onclick = () => { clearInterval(EX.timer); exRecord('main'); };
+  exClock(EX.t.prep, () => exRecord('main'));
+}
+const exMime = () => ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || '';
+function exRecord(kind) {
+  const main = kind === 'main', min = main ? EX.t.min : EX.t.fmin, max = main ? EX.t.max : EX.t.fmax, mt = exMime();
+  let rec; try { rec = new MediaRecorder(EX.stream, Object.assign({ audioBitsPerSecond: 32000 }, mt ? { mimeType: mt } : {})); rec.start(1000); }
+  catch (e) { return exError('Yozish boshlanmadi.', false); }
+  const chunks = [], t0 = Date.now(); EX.phase = kind; EX.rec = rec; EX.peak = 0;
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  exOpen(`${exTop('<span class="exdot"></span> Yozilmoqda', true)}<div class="qwrap"><div class="card">${main ? exQ(EX.q) : `<div class="small muted">Qo'shimcha savol</div><div class="exbig">${esc(EX.follow)}</div>`}
+      <div class="exmeter" aria-hidden="true"><i id="xm"></i></div><p class="small muted" id="xh" style="margin:8px 0 0">Gapiring, sizni eshityapman.</p></div>
+    <button class="btn primary block" id="xend" disabled>Tugatdim</button></div>`);
+  const buf = EX.an ? new Uint8Array(EX.an.fftSize) : null; clearInterval(EX.meterT);
+  if (buf) EX.meterT = setInterval(() => {
+    if (!EX || !EX.an) return;
+    EX.an.getByteTimeDomainData(buf); let p = 0; for (const v of buf) p = Math.max(p, Math.abs(v - 128) / 128);
+    EX.peak = Math.max(EX.peak, p); const m = $('#xm'); if (m) m.style.transform = `scaleX(${Math.min(1, p * 1.8)})`;
+    const h = $('#xh'); if (h && Date.now() - t0 > 5000 && EX.peak < .02) h.textContent = 'Ovoz eshitilmayapti. Mikrofonga yaqinroq gapiring.';
+  }, 100);
+  let done = false;
+  const stop = () => {
+    if (done || !EX) return; done = true; clearInterval(EX.timer); clearInterval(EX.meterT);
+    const sec = Math.min(max, Math.round((Date.now() - t0) / 100) / 10), quiet = EX.an && EX.peak < .02;
+    EX.phase = 'send'; rec.onstop = async () => {
+      if (!EX) return;
+      if (main && quiet) return exError('Ovozingiz eshitilmadi. Mikrofonni tekshiring.', false);
+      const type = (rec.mimeType || mt || 'audio/webm').split(';')[0], data = await exB64(new Blob(chunks, { type }));
+      if (!EX) return;
+      if (main) { EX.main = { mime: type, data, sec }; exSendMain(); } else { EX.f = quiet ? null : { mime: type, data, sec }; exStopMic(); exSendFollow(); }
+    };
+    try { rec.stop(); } catch (e) { exError('Yozib bo\'lmadi.', false); }
+  };
+  $('#xend').onclick = stop;
+  exClock(max, stop, s => { const b = $('#xend'); if (!b) return; const w = Math.ceil(min - s); b.disabled = w > 0; b.textContent = w > 0 ? `Tugatdim (${w} soniyadan keyin)` : 'Tugatdim'; });
+}
+function exStopMic() { try { EX.stream.getAudioTracks()[0].onended = null; EX.stream.getTracks().forEach(t => t.stop()); } catch (e) {} try { if (EX.ac) EX.ac.close(); } catch (e) {} EX.ac = EX.an = null; }
+const exB64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(blob); });
+function exWait(t, s) { exOpen(`${exTop('Speaking')}<div class="qwrap"><div class="card" style="text-align:center;padding:36px 18px"><div class="exspin" aria-hidden="true"></div><h2 style="margin:16px 0 4px">${t}</h2><p class="muted" style="margin:0">${s}</p></div></div>`); }
+/** The recording is sent again by itself while the connection or Gemini is busy; the server never marks the same one twice. */
+async function exCall(action, args) {
+  let last;
+  for (let i = 0; i < 4 && EX; i++) {
+    try { return await api(action, ...args); }
+    catch (e) {
+      last = e; const m = String((e && e.message) || e);
+      if (!/EXAM_WAIT|EXAM_BUSY|Failed to fetch|Load failed|NetworkError|Server xatosi|Lock timeout|JSON|Unexpected/i.test(m)) { e.final = true; throw e; }
+      await new Promise(r => setTimeout(r, /EXAM_WAIT/.test(m) ? 7000 : 2500 * (i + 1)));
+    }
+  }
+  throw last;
+}
+async function exSendMain() {
+  exWait('Javobingiz eshitilyapti', 'Sahifadan chiqmang. Hozir sizga bitta savol beriladi.');
+  let r; const me = EX;
+  try { r = await exCall('stExamMain', [EX.id, EX.main]); } catch (e) { if (EX === me) exError(e, !e.final, exSendMain); return; }
+  if (EX !== me) return;
+  EX.follow = r.follow; EX.phase = 'think';
+  exOpen(`${exTop('Qo\'shimcha savol', true)}<div class="qwrap"><div class="card"><div class="exbig">${esc(r.follow)}</div><p class="small muted" style="margin:14px 0 0">Yozish hozir boshlanadi. 20–40 soniya gapiring.</p></div><button class="btn primary block" id="xrdy">Gapiraman</button></div>`);
+  $('#xrdy').onclick = () => { clearInterval(EX.timer); exRecord('follow'); };
+  exClock(EX.t.think, () => exRecord('follow'));
+}
+async function exSendFollow() {
+  exWait('Javobingiz baholanmoqda', 'Bu yarim daqiqacha vaqt oladi.');
+  let r; const me = EX;
+  try { r = await exCall('stExamFollow', [EX.id, EX.main, EX.f]); } catch (e) { if (EX === me) exError(e, !e.final, exSendFollow); return; }
+  if (EX === me) { exStop(); EX = null; exResult(r); }
+}
+function exError(e, again, fn) {
+  const m = typeof e === 'string' ? e + ' Urinish hisoblanmadi, qaytadan boshlang.' : /EXAM_/.test(e.message) ? 'Baholash xizmati hozir band. Yozuvingiz shu yerda turibdi, birozdan keyin qayta yuboring.' : uzS(e.message || e);
+  if (!again) exStop();
+  EX = again ? EX : null; if (EX) EX.phase = 'send';
+  exOpen(`${exTop('Speaking')}<div class="qwrap"><div class="card" style="text-align:center;padding:28px 18px"><h2>Yuborilmadi</h2><p>${esc(m)}</p>
+    ${again ? '<button class="btn primary block" id="xag">Qayta yuborish</button>' : ''}<button class="btn ${again ? '' : 'primary '}block" id="xhm" style="margin-top:10px">Savollarga qaytish</button></div></div>`);
+  if ($('#xag')) $('#xag').onclick = fn;
+  $('#xhm').onclick = exHome;
+}
+function exResult(r, old) {
+  const ok = r.status === 'done' && r.percent >= r.pass;
+  const head = r.status === 'queued' ? `<div class="big">⏳</div><h2 style="margin:12px 0 6px">Javobingiz qabul qilindi</h2><p style="margin:0">Baholash xizmati hozir band. Natija keyinroq shu yerda, "Oxirgi javoblarim"da chiqadi. Qayta topshirish shart emas.</p>`
+    : r.status === 'rejected' ? `<div class="big" style="color:var(--bad)">✗</div><h2 style="margin:12px 0 6px">Javob rad etildi</h2><p style="margin:0">Javobingiz yozilgan matnni o'qishga o'xshadi. Shuning uchun ball ham, tanga ham berilmadi. Keyingi safar o'z so'zlaringiz bilan, qog'ozga qaramasdan gapiring.</p>`
+    : r.status === 'unsure' ? `<div class="big" style="color:var(--warn)">?</div><h2 style="margin:12px 0 6px">Bu javobga ball qo'yilmadi</h2><p style="margin:0">Javob erkin gapirilganiga ishonch hosil bo'lmadi yoki qo'shimcha savolga javob eshitilmadi. Boshqa savol tanlab, qayta topshiring.</p>`
+    : r.status === 'done' ? `<div class="big" style="color:var(${ok ? '--good' : '--ink'})">${r.percent}%</div><p style="margin:8px 0 0"><b>${r.coin ? `+${r.coin} 🪙 Barakalla!` : ok ? 'Yaxshi natija! Bu savol uchun tanga avval berilgan yoki tangalar muzlatilgan.' : `Tanga uchun ${r.pass}% kerak. Maslahatlarga qarab, yana urinib ko'ring.`}</b></p>`
+    : `<h2>Urinish yopilgan</h2>`;
+  const wrong = r.status === 'rejected' || r.status === 'unsure' ? `<p class="small muted" style="margin:12px 0 0">Xato deb o'ylasangiz, o'qituvchingizga ayting: u javobingiz matnini ko'rib, hisobga olishi mumkin.</p>` : '';
+  exOpen(`${exTop('Natija')}<div class="qwrap"><div class="card" style="text-align:center;padding:24px 18px">${head}${wrong}</div>
+    ${r.scores ? `<div class="card"><h2>Mezonlar bo'yicha</h2><ul class="list">${r.scores.map(s => `<li style="align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(s.name)}</b><div class="small muted">${esc(s.why)}</div></div><b style="white-space:nowrap">${s.got == null ? '—' : s.got} / ${s.max}</b></li>`).join('')}</ul></div>` : ''}
+    ${r.status !== 'queued' && r.good.length ? `<div class="card"><h2>Yaxshi tomonlari</h2><ul class="excues" style="margin:0">${r.good.map(g => `<li>${esc(g)}</li>`).join('')}</ul></div>` : ''}
+    ${r.mistakes.length ? `<div class="card"><h2>Tuzatamiz</h2>${r.mistakes.map(x => `<div class="rv"><div class="small y">✗ ${esc(x.said)}</div><b>✓ ${esc(x.better)}</b><div class="small muted">${esc(x.rule)}</div></div>`).join('')}</div>` : ''}
+    ${r.tip ? `<div class="card"><h2>Keyingi safar</h2><p style="margin:0 0 6px">${esc(r.tip)}</p><p class="small muted" style="margin:0">${esc(r.tip_uz)}</p></div>` : ''}
+    ${r.main ? `<details class="card"><summary><b>Javobim matni</b></summary><p class="small muted" style="margin:10px 0 2px">${esc(r.question)}</p><p style="margin:0 0 10px">${esc(r.main)}</p><p class="small muted" style="margin:0 0 2px">${esc(r.follow_q)}</p><p style="margin:0">${esc(r.follow || '—')}</p></details>` : ''}
+    <button class="btn primary block" id="xhm">Savollarga qaytish</button></div>`);
+  if (!old) haptic(ok ? 'success' : 'warning');
+  $('#xhm').onclick = exHome;
+}
+/* Leaving the page while thinking or speaking: 1st time a warning, 2nd time the attempt is closed (no card). */
+let exHid = 0;
+function exVis(hidden) {
+  if (!EX || !['prep', 'main', 'think', 'follow'].includes(EX.phase)) { exHid = 0; return; }
+  if (hidden) { if (!exHid) exHid = Date.now(); return; }
+  const dur = exHid ? Date.now() - exHid : 0; exHid = 0; if (dur < 2000) return;
+  const me = EX; EX.left = (EX.left || 0) + 1;
+  api('stExamLeave', EX.id).catch(() => null);
+  if (EX.left >= 2) {
+    exStop(); EX = null; $$('.gwarn').forEach(x => x.remove());
+    exOpen(`${exTop('Speaking')}<div class="qwrap"><div class="card gclosed" style="text-align:center;padding:28px 18px"><h2>Urinish yopildi</h2><p>Javob paytida sahifadan ikki marta chiqdingiz. Sariq karta berilmadi, ertaga yana urinib ko'rasiz.</p><button class="btn primary block" id="xhm">Savollarga qaytish</button></div></div>`);
+    $('#xhm').onclick = exHome; return;
+  }
+  toast('Sahifadan chiqdingiz. Yana bir marta chiqsangiz, urinish yopiladi.', true);
+}
+document.addEventListener('visibilitychange', () => exVis(document.hidden));
+window.addEventListener('beforeunload', e => { if (EX) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ===================== quiz taking ===================== */
 let Q = null, A = {}, touched = {}, off = 0, qTimer = null, saveT = null, dirty = false, submitting = false, lastSync = 0, endCheck = false;
@@ -1360,6 +1602,15 @@ function showQuizResult(r, auto) {
       <button class="btn primary block" id="qdone">Sahifamga qaytish</button></div></div>`;
       $('#qdone').onclick = () => { tab = 'coins'; backHome(); setTimeout(() => { tab = 'coins'; }, 0); }; Q = null; submitting = false; return;
     }
+    if (r.exam) {   // 109: the daily exam test
+      const id = Q.quiz_id, x = r.exam; Q = null; submitting = false;
+      $('#quiz').innerHTML = `<div class="qwrap" style="padding-top:40px"><div class="card" style="text-align:center;padding:28px 18px"><div class="small muted">Yakuniy testga tayyorgarlik</div>
+      <div class="big" style="margin:12px 0 4px">${x.percent}%</div><div class="muted">${r.total} tadan ${r.right} ta to'g'ri</div>
+      <p style="font-weight:700">${x.coin ? `+${x.coin} 🪙 Barakalla!` : x.percent >= x.pass ? 'Yaxshi natija! Tangalaringiz hozir muzlatilgan.' : `Tanga uchun ${x.pass}% kerak. Ertaga yangi test chiqadi.`}</p>
+      <button class="btn primary block" id="qrv">To'g'ri javoblarni ko'rish</button><button class="btn block" id="qdone" style="margin-top:10px">Sahifamga qaytish</button></div></div>`;
+      $('#qdone').onclick = exHome; $('#qrv').onclick = () => { exHome(); exReview(id); };
+      return;
+    }
     if (r.personal) {
       $('#quiz').innerHTML = `<div class="qwrap" style="padding-top:40px"><div class="card" style="text-align:center;padding:28px 18px"><div class="small muted">${esc(uzS(Q.title))}</div>
       ${r.hidden ? `<div class="big" style="margin:12px 0 4px">✓</div><div class="muted">Javoblaringiz yuborildi.</div><p class="small muted">${auto ? 'Vaqt tugadi. ' : ''}Natijani o'qituvchi aytadi.</p>`
@@ -1394,7 +1645,7 @@ function tgTheme() {
 }
 function tgTestMode() {   // during a test: ask before closing, no swipe-down-to-close
   const wa = TGW.wa; if (!wa) return;
-  const want = !!(Q && !submitting && !PREVIEW);
+  const want = !!((Q && !submitting && !PREVIEW) || EX);
   if (want === TGW.cc) return; TGW.cc = want;
   try { if (wa.isVersionAtLeast('6.2')) want ? wa.enableClosingConfirmation() : wa.disableClosingConfirmation(); } catch (e) {}
   try { if (wa.isVersionAtLeast('7.7')) want ? wa.disableVerticalSwipes() : wa.enableVerticalSwipes(); } catch (e) {}
@@ -1407,8 +1658,8 @@ function tgInit() {
   tgTheme();
   try { wa.onEvent('themeChanged', tgTheme); } catch (e) {}
   try {
-    wa.onEvent('deactivated', () => { if (Q && !PREVIEW) save(); guardVis(true); });
-    wa.onEvent('activated', () => guardVis(false));
+    wa.onEvent('deactivated', () => { if (Q && !PREVIEW) save(); guardVis(true); exVis(true); });
+    wa.onEvent('activated', () => { guardVis(false); exVis(false); });
   } catch (e) {}
   setInterval(tgTestMode, 1000);
 }

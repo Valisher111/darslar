@@ -15,7 +15,7 @@ h1{font-size:24px;margin:0 0 6px}h2{font-size:19px;margin:0 0 8px}
 </head>
 <body><div class="wrap">
 <h1>Darslar — Privacy policy</h1>
-<p class="muted">Last updated: 23 November 2026</p>
+<p class="muted">Last updated: 24 December 2026</p>
 
 <section><h2>English</h2>
 <p><b>Darslar</b> is a free classroom tool for teachers: a gradebook, in-class quizzes, a live quiz game and a Telegram bot for students. Each teacher installs their own copy in their own Google account.</p>
@@ -24,7 +24,8 @@ h1{font-size:24px;margin:0 0 6px}h2{font-size:19px;margin:0 0 8px}
 <li><b>Google permissions.</b> The script asks for access to the spreadsheet it is attached to, permission to connect to external services (Telegram, the live game server) and to run on a timer, and permission to update its own code (Apps Script API). It does not read the teacher's Gmail, Drive files or other data.</li>
 <li><b>Website and relay.</b> The website (valisher111.github.io/darslar) only shows pages. Requests from the website go through a relay (Cloudflare Worker) to the teacher's own script; the relay does not store them.</li>
 <li><b>Live game.</b> During a live game, nicknames and answers pass through a Firebase Realtime Database (a shared one, or the teacher's own). They are used only to run the game.</li>
-<li><b>No ads, no selling, no AI.</b> Data is not sold, shared with advertisers or sent to AI services.</li>
+<li><b>AI marking.</b> Project work files and spoken answers in the Exam preparation section are sent to Google Gemini for marking. The student's name is not sent with spoken answers. When the teacher uses the free Gemini service, Google may use what it receives to improve its products, and people may review it, so students should not say private things in a recording. Darslar does not keep the recordings: an answer waiting to be marked is held by Google for up to 48 hours; the text of the answer and its marks are kept in the teacher's sheet. Marks, attendance and quiz answers are not sent to AI services.</li>
+<li><b>No ads, no selling.</b> Data is not sold or shared with advertisers.</li>
 <li><b>Deleting data.</b> A teacher deletes all data by deleting their copy of the spreadsheet. Students can ask their teacher to remove them.</li>
 </ul>
 <p>Questions: Valisher Tangriyev, Denau Institute of Entrepreneurship and Pedagogy — <a href="mailto:vtangriyev@gmail.com">vtangriyev@gmail.com</a>.</p>
@@ -36,7 +37,8 @@ h1{font-size:24px;margin:0 0 6px}h2{font-size:19px;margin:0 0 8px}
 <li>Jurnal, talabalar ismlari, baholar, davomat, quiz natijalari va talabalarning Telegram ID'lari faqat o'qituvchining o'z Google jadvalida va unga bog'langan skriptda saqlanadi. Platforma muallifi ularni ko'ra olmaydi.</li>
 <li>Skript faqat o'zi bog'langan jadvalga, tashqi xizmatlarga (Telegram, Live server) ulanishga, taymer bilan ishlashga va o'z kodini yangilashga ruxsat so'raydi. Gmail, Drive fayllari va boshqa ma'lumotlarni o'qimaydi.</li>
 <li>Sayt faqat sahifalarni ko'rsatadi; so'rovlar Cloudflare orqali o'qituvchining o'z skriptiga o'tadi va saqlanmaydi. Live o'yinda taxalluslar va javoblar faqat o'yinni o'tkazish uchun Firebase orqali o'tadi.</li>
-<li>Reklama yo'q, ma'lumot sotilmaydi va AI xizmatlarga yuborilmaydi. Hammasini o'chirish uchun o'qituvchi jadval nusxasini o'chiradi.</li>
+<li><b>AI baholashi.</b> Loyiha ishi fayllari va "Yakuniyga tayyorgarlik" bo'limidagi og'zaki javoblar baholash uchun Google Gemini'ga yuboriladi. Og'zaki javob bilan talabaning ismi yuborilmaydi. Bepul Gemini xizmatida Google olgan ma'lumotidan mahsulotlarini yaxshilash uchun foydalanishi, odamlar uni ko'rib chiqishi mumkin, shuning uchun yozuvda shaxsiy narsalarni aytmang. Darslar ovoz yozuvlarini saqlamaydi: navbatda turgan javob Google'da ko'pi bilan 48 soat turadi, javob matni va bali o'qituvchi jadvalida qoladi. Baholar, davomat va quiz javoblari AI xizmatlarga yuborilmaydi.</li>
+<li>Reklama yo'q, ma'lumot sotilmaydi. Hammasini o'chirish uchun o'qituvchi jadval nusxasini o'chiradi.</li>
 </ul>
 </section>
 </div></body></html>
