@@ -300,6 +300,7 @@ b,strong{font-weight:800}
 .exq{position:relative;display:block;width:100%;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:14px;box-shadow:0 2px 0 var(--line);padding:12px 14px;margin:0 0 10px;min-height:var(--tap);cursor:pointer;color:var(--ink)}
 .exq:last-child{margin-bottom:0}.exq:disabled{cursor:default;box-shadow:none;color:var(--muted)}
 .exq .t{display:block;font-weight:700;line-height:1.4;padding-right:58px}.exq .m{display:block;font-size:15px;color:var(--muted)}.exq .b{position:absolute;right:12px;top:12px}
+.exrepb{background:none;border:0;padding:0;min-height:var(--tap);font:inherit;font-size:15px;font-weight:700;color:var(--muted);text-decoration:underline;cursor:pointer}
 .exq1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:700;line-height:1.35}
 .exbig{font-size:21px;font-weight:800;line-height:1.35}
 .excues,.exsteps{margin:12px 0 0;padding-left:22px}.excues li,.exsteps li{margin:6px 0}.exsteps{margin-top:0}
@@ -1178,7 +1179,8 @@ async function review(id, action, back) {
     $('#view').innerHTML = `<button class="btn" id="rb" style="margin-bottom:12px">← Orqaga</button>
       <div class="card"><h2 style="margin-bottom:2px">${esc(r.title)}</h2><div class="small muted">${r.missed ? "Siz bu quizda qatnashmagansiz. Mana to'g'ri javoblar." : 'Bahoingiz: <b>' + r.score10 + '</b> / 10'}</div></div>
       <div class="card">${r.items.map((x, i) => { const ok = x.score >= 1; return `<div class="rv ${ok ? 'ok' : ''}"><div class="small muted">${i + 1}. ${ok ? '✓ to\'g\'ri' : x.score > 0 ? '◐ qisman to\'g\'ri' : '✗ xato'}</div><b>${esc(x.prompt)}</b>
-        ${r.missed ? '' : `<div class="small y">Javobingiz: ${esc(x.your)}</div>`}${ok ? '' : `<div class="small r">To'g'ri javob: ${esc(x.right)}</div>`}${x.explain && !ok ? `<div class="small muted">${esc(x.explain)}</div>` : ''}</div>`; }).join('')}</div>`;
+        ${r.missed ? '' : `<div class="small y">Javobingiz: ${esc(x.your)}</div>`}${ok ? '' : `<div class="small r">To'g'ri javob: ${esc(x.right)}</div>`}${x.explain && !ok ? `<div class="small muted">${esc(x.explain)}</div>` : ''}${x.id ? `<div data-rep="${esc(x.id)}">${exRep(x.rep)}</div>` : ''}</div>`; }).join('')}</div>`;
+    if (action === 'stExamReview') exRepBind(id);
     $('#rb').onclick = () => { tab = back || 'quizzes'; buildTabs(); render(); };
   } catch (e) { fail(e); if (back) { tab = back; render(); } else tQuizzes(); }
 }
@@ -1201,6 +1203,22 @@ async function tExam() {
   if (!EXD) $('#view').innerHTML = '<div class="card loading">Yuklanmoqda…</div>'; else drawExam();
   try { EXD = await api('stExam'); if (tab === 'exam') drawExam(); }
   catch (e) { fail(e); if (!EXD && tab === 'exam') { $('#view').innerHTML = '<div class="card"><p>Yuklab bo\'lmadi. Internetni tekshiring.</p><button class="btn primary" data-go="exam">Qayta urinish</button></div>'; bindCoinBtns(); } }
+}
+/** 109: "this question has a mistake". The teacher decides; a corrected key marks the test again, never down. */
+const EX_REP = { new: 'Xabaringiz o\'qituvchiga yuborildi.', fixed: '✓ Xabaringiz to\'g\'ri chiqdi: savol tuzatildi, natijangiz qayta hisoblandi.', kept: 'O\'qituvchi tekshirdi: javob to\'g\'ri ekan.' };
+const exRep = s => EX_REP[s] ? `<p class="small muted" style="margin:6px 0 0">${EX_REP[s]}</p>` : '<button class="exrepb" type="button">Savolda xato bormi?</button>';
+function exRepBind(test) {
+  $$('[data-rep] .exrepb').forEach(b => b.onclick = () => {
+    const box = b.parentElement;
+    box.innerHTML = `<div class="pf" style="margin-top:8px"><label class="small" style="display:block;font-weight:700;margin-bottom:6px">Nimasi xato? (ixtiyoriy)<textarea maxlength="200" rows="2" style="margin-top:6px" placeholder="Masalan: ikkinchi variant ham to'g'ri"></textarea></label>
+      <div style="display:flex;gap:10px"><button class="btn primary" data-y style="flex:1">Yuborish</button><button class="btn" data-n>Bekor qilish</button></div></div>`;
+    box.querySelector('[data-n]').onclick = () => { box.innerHTML = exRep(''); exRepBind(test); };
+    box.querySelector('[data-y]').onclick = async e => {
+      e.target.disabled = true;
+      try { const r = await api('stExamReport', test, box.dataset.rep, box.querySelector('textarea').value); box.innerHTML = exRep(r.status); }
+      catch (er) { fail(er); e.target.disabled = false; }
+    };
+  });
 }
 const exDay = d => d.perDay === 1 ? 'One attempt a day' : `${d.perDay} attempts a day`;
 function drawExam() {
