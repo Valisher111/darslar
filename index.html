@@ -605,15 +605,16 @@ const ICONS = {
   deadlines: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
   groups: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>',
   quizzes: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+  exam: '<path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   coins: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
 };
 const PAGES = [
   ['today', 'Bugun'], ['grades', 'Baholar'], ['lessons', 'Dars rejasi'], ['students', 'Talabalar'],
-  ['deadlines', 'Muddatlar va PW'], ['quizzes', 'Quizlar'], ['coins', 'Tangalar'], ['chat', 'Suhbat'], ['groups', 'Guruhlar'], ['settings', 'Sozlamalar']
+  ['deadlines', 'Muddatlar va PW'], ['quizzes', 'Quizlar'], ['coins', 'Tangalar'], ['chat', 'Suhbat'], ['exam', 'Imtihonga tayyorgarlik'], ['groups', 'Guruhlar'], ['settings', 'Sozlamalar']
 ];
-const GROUP_PAGES = ['grades', 'lessons', 'students', 'deadlines', 'quizzes', 'coins', 'chat'];
+const GROUP_PAGES = ['grades', 'lessons', 'students', 'deadlines', 'quizzes', 'coins', 'chat', 'exam'];
 
 /* ===================== helpers ===================== */
 const $ = (q, el) => (el || document).querySelector(q);
@@ -843,7 +844,7 @@ function route() {
   view().classList.toggle('full', S.page === 'students');   // Students: the whole page width
   renderChips();
   ({ today: pageToday, grades: pageGrades, lessons: pageLessons, students: pageStudents,
-     deadlines: pageDeadlines, quizzes: pageQuizzes, coins: () => pageCoins(), chat: () => pageChat(), groups: pageGroups, settings: pageSettings })[S.page]();
+     deadlines: pageDeadlines, quizzes: pageQuizzes, coins: () => pageCoins(), chat: () => pageChat(), exam: () => pageExam(), groups: pageGroups, settings: pageSettings })[S.page]();
 }
 function renderChips() {
   const show = GROUP_PAGES.includes(S.page);
@@ -2953,6 +2954,44 @@ async function pageCoins(c) {
    write as the teacher; peer feedback tasks (writing / speaking): create, see progress, read, close. */
 const CH_ST = { ok: '', reported: 'warn', hidden: 'bad', deleted: 'gray', blocked: 'bad' };
 const CH_SL = { reported: 'shikoyat bor', hidden: 'yashirilgan', deleted: "talaba o'chirgan", blocked: "bloklangan (yomon so'z)" };
+/* ===================== Exam preparation (24.12.2026) ===================== */
+const EXS = { done: ['', 'baholandi'], rejected: ['bad', "o'qib bergan"], unsure: ['warn', 'aniq emas'], left: ['gray', 'chiqib ketgan'], queued: ['warn', 'navbatda'], main: ['gray', 'tugallanmagan'] };
+async function pageExam(c) {
+  if (!c) loading();
+  try {
+    const my = S.navId; if (!c) c = await api('exam', S.group); if (my !== S.navId) return;
+    const busy = async (b, fn) => { b.disabled = true; try { await fn(); } catch (e) { fail(e); b.disabled = false; } };
+    const test = c.kind === 'test', isT = S.group === 'TEST';
+    if (!c.available) { view().innerHTML = `<div class="card empty">Bu guruh uchun imtihon savollari yo'q.</div>`; return; }
+    view().innerHTML = `<div class="card"><div class="row"><h2 style="flex:1">🎯 ${test ? 'Yakuniy testga tayyorgarlik' : 'Speaking: yakuniyga tayyorgarlik'}</h2><button class="btn sm ${c.on ? '' : 'primary'}" id="exon">${c.on ? "O'chirish" : 'Talabalarga ochish'}</button></div>
+        <p class="small muted" style="margin:0 0 10px">${c.on ? '<b>Ochiq.</b>' : "<b>Yopiq: talabalar bu bo'limni ko'rmaydi.</b>"} ${test ? "Har kuni yangi 25 ta savol, savollar bittadan chiqadi." : `${c.total} ta savol. Talaba og'zaki javob beradi, Gemini javobdan kelib chiqib bitta qo'shimcha savol beradi va YN mezonlari bo'yicha baholaydi.`} ${c.pass}% va undan yuqori natija = 1 🪙. Jurnalga hech narsa yozilmaydi.</p>
+        <div class="row" style="gap:10px;flex-wrap:wrap"><label class="small">Kuniga urinish (hamma guruhga) <select id="exper">${[1, 2, 3].map(n => `<option ${n === c.perDay ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+          ${isT ? `<label class="small">TEST guruhi qaysi guruh savollarini ko'radi <select id="exas">${['106', '107', '109', '209', '223'].map(n => `<option ${n === c.testAs ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}<span class="small muted">Bugun: ${c.today} ta urinish</span></div></div>
+      <div class="grid g2" style="margin-top:16px"><div><div class="card"><h2>Talabalar</h2>${c.students.length ? c.students.map(x => `<div class="up"><div style="flex:1;min-width:0"><b>${esc(x.name)}</b><div class="small muted">${x.tries} ta urinish · o'rtacha ${x.avg == null ? '—' : x.avg + '%'}${x.rejected ? ` · ${test ? 'chiqib ketgan' : 'rad etilgan'}: ${x.rejected}` : ''}${x.unsure ? ' · aniq emas: ' + x.unsure : ''}</div></div>
+          <span class="small" style="white-space:nowrap">${x.passed}${c.total ? ' / ' + c.total : ''} ta ${c.pass}%+ · ${x.coins} 🪙</span></div>`).join('') : '<div class="empty">Hali hech kim topshirmagan.</div>'}</div></div>
+        <div><div class="card"><h2>Oxirgi javoblar</h2>${c.rows.length ? c.rows.map(x => `<div class="up" style="align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(x.name)}</b> <span class="small muted">${esc(x.time.slice(8, 10) + '.' + x.time.slice(5, 7) + ' ' + x.time.slice(11))}</span><div class="small">${esc(x.q)}</div></div>
+          ${x.status === 'done' ? `<b>${x.percent}%</b>` : `<span class="pill ${EXS[x.status][0]}">${EXS[x.status][1]}</span>`}${test ? '' : `<button class="btn sm" data-exo="${esc(x.id)}">Ko'rish</button>`}</div>`).join('') : `<div class="empty">Hali javob yo'q.</div>`}</div></div></div>`;
+    $('#exon').onclick = e => busy(e.target, async () => pageExam(await api('examSet', S.group, !c.on)));
+    $('#exper').onchange = e => busy(e.target, async () => { pageExam(await api('examPerDay', S.group, +e.target.value)); toast('Saqlandi'); });
+    if ($('#exas')) $('#exas').onchange = e => busy(e.target, async () => { pageExam(await api('examTestAs', e.target.value)); toast('Saqlandi'); });
+    $$('[data-exo]').forEach(b => b.onclick = () => busy(b, async () => { examOne(await api('examOne', b.dataset.exo)); b.disabled = false; }));
+  } catch (e) { fail(e); view().innerHTML = '<div class="card empty">Yuklanmadi. Internetni tekshirib, sahifani yangilang.</div>'; }
+}
+/** One answer: its text, why the check said "read", and the button to count it after all. */
+function examOne(r) {
+  const rd = r.read, can = r.status === 'rejected' || r.status === 'unsure', st = EXS[r.status] || ['gray', r.status];
+  modal(`<h2>${esc(r.name)}</h2><p class="small muted">${esc(r.time.slice(0, 16))} · ${esc(r.sec)} soniya${r.leaves ? ` · sahifadan ${r.leaves} marta chiqqan` : ''} · <span class="pill ${st[0]}">${esc(st[1])}</span></p>
+    <p><b>${esc(r.question)}</b></p><p>${esc(r.main || '—')}</p><p><b>${esc(r.follow_q)}</b></p><p>${esc(r.follow || '—')}</p>
+    ${rd ? `<p class="small"><b>O'qib berganmi?</b> ${{ free: "Yo'q, erkin gapirgan", unclear: 'Aniq emas', read: "O'qiganga o'xshaydi" }[rd.verdict] || ''} (ishonch ${rd.sure}%)${rd.ai ? " · matn AI yozganiga o'xshaydi" : ''}</p>${rd.signs.length ? `<ul class="small" style="margin:0 0 10px;padding-left:20px">${rd.signs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${r.steer.length ? `<p class="small">Tekshiruvchiga aytilgan gaplar: ${esc(r.steer.join(' | '))}</p>` : ''}
+      <p class="small">${r.scores.map(x => `${esc(x[0])}: <b>${x[1] == null ? '—' : x[1]}</b>/${x[2]}`).join(' · ')} = <b>${r.percent}%</b>${can ? " (talabaga ko'rsatilmagan)" : ''}</p>` : ''}
+    <div class="row" style="gap:8px;justify-content:flex-end">${can && rd ? '<button class="btn primary" id="exacc">Hisobga olish</button>' : ''}<button class="btn" id="excl">Yopish</button></div>`);
+  $('#excl').onclick = closeModal;
+  if ($('#exacc')) $('#exacc').onclick = async e => {
+    e.target.disabled = true;
+    try { const x = await api('examAccept', r.id); closeModal(); toast(`${x.percent}% hisobga olindi${x.coin ? ', +' + x.coin + ' 🪙' : ''}`); pageExam(); }
+    catch (er) { fail(er); e.target.disabled = false; }
+  };
+}
 async function pageChat(c) {
   if (!c) loading();
   try {
